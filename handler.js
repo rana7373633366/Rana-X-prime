@@ -1201,19 +1201,33 @@ const handleGroupUpdate = async (sock, update) => {
             botName: config.botName,
           });
           
-          const imageBuffer = await APIs.getCardImage('welcome', {
-            name: displayName,
-            group: groupName,
-            count: String(groupMetadata.participants.length),
-            pic: profilePicUrl,
-            theme: 'comic',
-          });
-          
-          await sendGroupCard(sock, id, {
-            image: imageBuffer,
-            caption: welcomeMsg,
-            mentions: target.mentions,
-          }, groupMetadata);
+          let imageBuffer = null;
+
+if (profilePicUrl) {
+  try {
+    const response = await axios.get(profilePicUrl, {
+      responseType: 'arraybuffer',
+      timeout: 15000,
+    });
+
+    imageBuffer = Buffer.from(response.data);
+  } catch (e) {
+    console.error('[Welcome Profile Picture Error]:', e.message);
+  }
+}
+
+if (imageBuffer) {
+  await sendGroupCard(sock, id, {
+    image: imageBuffer,
+    caption: welcomeMsg,
+    mentions: target.mentions,
+  }, groupMetadata);
+} else {
+  await sendGroupCard(sock, id, {
+    text: welcomeMsg,
+    mentions: target.mentions,
+  }, groupMetadata);
+}
         } catch (welcomeError) {
           console.error('Welcome image error:', welcomeError);
           if (isTransientGroupError(welcomeError)) return;
