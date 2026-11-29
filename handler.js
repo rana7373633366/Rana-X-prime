@@ -1275,19 +1275,35 @@ if (imageBuffer) {
             }
           );
           
-          const imageBuffer = await APIs.getCardImage('goodbye', {
-            name: displayName,
-            group: groupName,
-            count: String(groupMetadata.participants.length),
-            pic: profilePicUrl,
-            theme: 'comic',
-          });
+          let imageBuffer = null;
+
+if (profilePicUrl) {
+  try {
+    const response = await axios.get(profilePicUrl, {
+      responseType: 'arraybuffer',
+      timeout: 15000,
+    });
+
+    imageBuffer = Buffer.from(response.data);
+  } catch (e) {
+    console.error('[Goodbye Profile Picture Error]:', e.message);
+  }
+}
+
+if (imageBuffer) {
+  await sendGroupCard(sock, id, {
+    image: imageBuffer,
+    caption: goodbyeMsg,
+    mentions: target.mentions,
+  }, groupMetadata);
+} else {
+  await sendGroupCard(sock, id, {
+    text: goodbyeMsg,
+    mentions: target.mentions,
+  }, groupMetadata);
+}
           
-          await sendGroupCard(sock, id, {
-            image: imageBuffer,
-            caption: goodbyeMsg,
-            mentions: target.mentions,
-          }, groupMetadata);
+          
         } catch (goodbyeError) {
           console.error('Goodbye error:', goodbyeError);
           if (isTransientGroupError(goodbyeError)) return;
