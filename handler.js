@@ -1264,16 +1264,25 @@ if (imageBuffer) {
           const profilePicUrl = target.profilePicUrl;
           const groupName = groupMetadata.subject || 'the group';
           const goodbyeMsg = fillJoinTemplate(
-            groupSettings.goodbyeMessage || 'Goodbye @user 👋 We will never miss you!',
-            {
-              user: target.mentionText,
-              group: groupName,
-              count: groupMetadata.participants.length,
-              time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
-              desc: String(groupMetadata.desc || '').slice(0, 400),
-              botName: config.botName,
-            }
-          );
+            const goodbyeMsg = fillJoinTemplate(
+  `⎯꯭𝆭̽👤᭡᪳𓆪😂 𝐆ᴏᴏᴅʙʏᴇ @user
+
+*⎯꯭𝆭̽😂᭡᪳𓆪 মেসেজের বন্যায় সাঁতার না জানায় লিভ নিলো...!!*
+
+*⎯᳝֟፝֟𝐒ʜꫝʜɪɴ-♡𝐑ꫝɴꫝ♡😩🫶*`,
+  {
+    user: target.mentionText,
+    group: groupName,
+    count: groupMetadata.participants.length,
+    time: new Date().toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    }),
+    desc: String(groupMetadata.desc || '').slice(0, 400),
+    botName: config.botName,
+  }
+);
           
           let imageBuffer = null;
 
