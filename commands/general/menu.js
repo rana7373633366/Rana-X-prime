@@ -1,9 +1,147 @@
 /**
- * Menu Command - Display all available commands
+ * Menu Command
+ * Location Preview + WebP Thumbnail + Read More
+ * CommonJS Baileys Version
  */
 
+const os = require('os');
+const { Jimp, JimpMime } = require('jimp');
 const config = require('../../config');
 const { loadCommands } = require('../../utils/commandLoader');
+
+// Optional WebP converter
+let sharp;
+try {
+  sharp = require('sharp');
+} catch (e) {
+  sharp = null;
+}
+
+// ==============================
+// MENU SETTINGS
+// ==============================
+
+const BOT_NAME = '𝐗-𝐒ʜꫝʜɪɴ-𝐁ᴏᴛ🫶❤️‍🩹';
+
+const BOT_PIC_URL =
+  'https://i.ibb.co.com/23hFyWLh/file-00000000fcf48211b0fc9e44ba3ea555-1.webp';
+
+const CHANNEL_URL =
+  'https://whatsapp.com/channel/0029VbDb99r545uzXRmauV09';
+
+const FOOTER =
+  '*Made with love by X-𝐒ʜꫝʜɪɴ♡𝐑ꫝɴꫝ♡😩🫶*';
+
+const readMore = '\u200E'.repeat(4001);
+
+// ==============================
+// RUNTIME
+// ==============================
+
+function runtime(secs) {
+  const pad = s => String(s).padStart(2, '0');
+
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = Math.floor(secs % 60);
+
+  return `${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+}
+
+// ==============================
+// RAM
+// ==============================
+
+function getRAM() {
+  const used = (
+    (os.totalmem() - os.freemem()) / 1073741824
+  ).toFixed(2);
+
+  const total = (
+    os.totalmem() / 1073741824
+  ).toFixed(2);
+
+  return `${used} / ${total} GB`;
+}
+
+// ==============================
+// WEBP TO JPEG THUMBNAIL
+// ==============================
+
+async function getThumbnail() {
+  try {
+    const response = await fetch(BOT_PIC_URL);
+
+    if (!response.ok) {
+      throw new Error(`Image HTTP ${response.status}`);
+    }
+
+    const buffer = Buffer.from(
+      await response.arrayBuffer()
+    );
+
+    // Convert WebP to JPEG using Sharp
+    if (sharp) {
+      return await sharp(buffer)
+        .resize(300, 300, {
+          fit: 'cover'
+        })
+        .jpeg({
+          quality: 80
+        })
+        .toBuffer();
+    }
+
+    // Fallback: Jimp
+    const image = await Jimp.read(buffer);
+
+    image.cover({
+      w: 300,
+      h: 300
+    });
+
+    return await image.getBuffer(JimpMime.jpeg, {
+      quality: 80
+    });
+
+  } catch (error) {
+    console.error(
+      'Menu thumbnail error:',
+      error.message
+    );
+
+    return Buffer.alloc(0);
+  }
+}
+
+// ==============================
+// GROUP COMMANDS
+// ==============================
+
+function getGroupedCommands() {
+  const commands = loadCommands();
+  const categories = {};
+
+  commands.forEach((cmd, name) => {
+    if (!cmd || cmd.name !== name) return;
+
+    const category = (
+      cmd.category || 'other'
+    ).toLowerCase();
+
+    if (!categories[category]) {
+      categories[category] = [];
+    }
+
+    categories[category].push(cmd);
+  });
+
+  return categories;
+}
+
+// ==============================
+// MENU COMMAND
+// ==============================
 
 module.exports = {
   name: 'menu',
@@ -11,10 +149,14 @@ module.exports = {
   category: 'general',
   description: 'Show all available commands',
   usage: '.menu',
-  
+
   async execute(sock, msg, args, extra) {
     try {
-      // React to menu command
+
+      // ==============================
+      // REACTION
+      // ==============================
+
       await sock.sendMessage(extra.from, {
         react: {
           text: '📜',
@@ -22,342 +164,246 @@ module.exports = {
         }
       });
 
-      // Loading Message
-      await sock.sendMessage(extra.from, {
-        text: '.⋆⏤͟͟͞͞🌼𐙚𝐋ᴏꫝᴅɪɴɢ...⤹• 𓂃ꜛ⸙'
-      }, { quoted: msg });
+      // ==============================
+      // LOADING
+      // ==============================
 
+      await sock.sendMessage(
+        extra.from,
+        {
+          text: '.⋆⏤͟͟͞͞❤️‍🩹𐙚𝐋ᴏꫝᴅɪɴɢ...⤹• 𓂃ꜛ⸙'
+        },
+        {
+          quoted: msg
+        }
+      );
+
+      // ==============================
+      // COMMAND DATA
+      // ==============================
 
       const commands = loadCommands();
-      const categories = {};
-      
-      // Group commands by category
-      commands.forEach((cmd, name) => {
-        if (cmd.name === name) { // Only count main command names, not aliases
-          if (!categories[cmd.category]) {
-            categories[cmd.category] = [];
-          }
-          categories[cmd.category].push(cmd);
+      const categories = getGroupedCommands();
+      const orderedCats = Object.keys(categories).sort();
+
+      const prefix = config.prefix;
+
+      const ownerNames = Array.isArray(config.ownerName)
+        ? config.ownerName
+        : [config.ownerName];
+
+      const displayOwner =
+        ownerNames[0] || 'Bot Owner';
+
+      const userName =
+        extra.pushName ||
+        extra.sender?.split('@')[0] ||
+        'User';
+
+      const time = new Date().toLocaleTimeString(
+        'en-GB',
+        {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
         }
-      });
-      
-      const ownerNames = Array.isArray(config.ownerName) ? config.ownerName : [config.ownerName];
-      const displayOwner = ownerNames[0] || config.ownerName || 'Bot Owner';function fancyText(text = "") {
+      );
 
-  text = String(text).toLowerCase();
+      const isPublic = true;
 
-  const first = {
+      // ==============================
+      // MENU HEADER
+      // ==============================
 
-    a:"𝐀",b:"𝐁",c:"𝐂",d:"𝐃",e:"𝐄",f:"𝐅",g:"𝐆",h:"𝐇",
-
-    i:"𝐈",j:"𝐉",k:"𝐊",l:"𝐋",m:"𝐌",n:"𝐍",o:"𝐎",p:"𝐏",
-
-    q:"𝐐",r:"𝐑",s:"𝐒",t:"𝐓",u:"𝐔",v:"𝐕",w:"𝐖",x:"𝐗",
-
-    y:"𝐘",z:"𝐙"
-
-  };
-
-  const rest = {
-
-    a:"ᴀ",b:"ʙ",c:"ᴄ",d:"ᴅ",e:"ᴇ",f:"ғ",g:"ɢ",h:"ʜ",
-
-    i:"ɪ",j:"ᴊ",k:"ᴋ",l:"ʟ",m:"ᴍ",n:"ɴ",o:"ᴏ",p:"ᴘ",
-
-    q:"ǫ",r:"ʀ",s:"ꜱ",t:"ᴛ",u:"ᴜ",v:"ᴠ",w:"ᴡ",x:"x",
-
-    y:"ʏ",z:"ᴢ"
-
-  };
-
-  return [...text].map((c, i) => {
-
-    if (/[a-z]/.test(c)) {
-
-      return i === 0 ? first[c] : rest[c];
-
-    }
-
-    return c;
-
-  }).join("");
-
-}
- 
-   
-const now = new Date();
-
-const time = now.toLocaleTimeString('en-GB', {
-
-  hour: '2-digit',
-
-  minute: '2-digit',
-
-  hour12: true
-
-});
-
-const date = now.toLocaleDateString('en-GB');
-
-// Menu Header
-
-let menuText = `*╭-•━ Ξ ⤹•𝐗-𝐒ʜꫝʜɪɴ-𝐁ᴏᴛ𓂃ꜛ⸙*
-*┃🫀 ᴍᴏᴅᴇ    :PUBLIC 💞*
-*┃👀 ᴘʀᴇғɪx  : ${config.prefix}*
-*┃🫂 ᴜsᴇʀ: @${extra.sender.split('@')[0]}*
-*┃👑ᴏᴡɴᴇʀ:*${displayOwner}
-*┃🕊️𝐃ᴇᴠᴇʟᴏᴘᴇʀ: 𝐒ʜꫝʜɪɴ💗*
-*┃⚙️𝐏ʟꫝᴛғᴏʀᴍ: ᴛᴇʀᴍᴜ𝘅*
-*┃🍅𝐁ᴏᴛ:${config.botName}*
-*┃📊 ᴄᴏᴍᴍꫝɴᴅs : ${commands.size}*
-*╰•━───────────────♡︎*
+      let menuText = `
+*╭══ ${BOT_NAME}*
+*┃🌸 ʀᴜɴ     :* ${runtime(process.uptime())}
+*┃🫀 ᴍᴏᴅᴇ    :* ${isPublic ? 'PUBLIC ❤️‍🩹' : 'PRIVATE 🫣'}
+*┃👀 ᴘʀᴇғɪx  :* ${prefix}
+*┃🔖 ʀᴀᴍ     :* ${getRAM()}
+*┃🌨️ ᴛɪᴍᴇ    :* ${time}
+*┃🫂 ᴜsᴇʀ    :* ${userName}
+*┃👑 ᴏᴡɴᴇʀ   :* ${displayOwner}
+*┃📊 ᴄᴏᴍᴍᴀɴᴅs:* ${commands.size}
+*╰════════════⊷*
 `;
 
-
-
-
-   // Read More Spacer
-menuText += '\u200E'.repeat(4001);
-      
-   // General Commands
-if (categories.general) {
-  menuText += `*╭-•🫀 Ξ ⤹• ɢᴇɴᴇʀᴀʟ ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*\n`;
-
-  categories.general.forEach(cmd => {
-    menuText += `*┋  ➠ ${config.prefix}${fancyText(cmd.name)}*\n`;
-  });
-
-  menuText += `*╰─────────────────♡︎*\n\n`;
-}
-
-// AI Commands
-if (categories.ai) {
-  menuText += `*╭-•🫀 Ξ ⤹• ᴀɪ ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*\n`;
-
-  categories.ai.forEach(cmd => {
-    menuText += `*┋  ➠ ${config.prefix}${fancyText(cmd.name)}*\n`;
-  });
-
-  menuText += `*╰─────────────────♡︎*\n\n`;
-}
-
-// Group Commands
-if (categories.group) {
-  menuText += `*╭-•🫀 Ξ ⤹• ɢʀᴏᴜᴘ ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*\n`;
-
-  categories.group.forEach(cmd => {
-    menuText += `*┋  ➠ ${config.prefix}${fancyText(cmd.name)}*\n`;
-  });
-
-  menuText += `*╰─────────────────♡︎*\n\n`;
-}
-
-// Admin Commands
-if (categories.admin) {
-  menuText += `*╭-•🫀 Ξ ⤹• ᴀᴅᴍɪɴ ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*\n`;
-
-  categories.admin.forEach(cmd => {
-    menuText += `*┋  ➠ ${config.prefix}${fancyText(cmd.name)}*\n`;
-  });
-
-  menuText += `*╰─────────────────♡︎*\n\n`;
-}
-
-// Owner Commands
-if (categories.owner) {
-  menuText += `*╭-•🫀 Ξ ⤹• ᴏᴡɴᴇʀ ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*\n`;
-
-  categories.owner.forEach(cmd => {
-    menuText += `*┋  ➠ ${config.prefix}${fancyText(cmd.name)}*\n`;
-  });
-
-  menuText += `*╰─────────────────♡︎*\n\n`;
-}
-
-// Media Commands
-if (categories.media) {
-  menuText += `*╭-•🫀 Ξ ⤹• ᴍᴇᴅɪᴀ ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*\n`;
-
-  categories.media.forEach(cmd => {
-    menuText += `*┋  ➠ ${config.prefix}${fancyText(cmd.name)}*\n`;
-  });
-
-  menuText += `*╰─────────────────♡︎*\n\n`;
-}
-
-// Fun Commands
-if (categories.fun) {
-  menuText += `*╭-•🫀 Ξ ⤹• ғᴜɴ ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*\n`;
-
-  categories.fun.forEach(cmd => {
-    menuText += `*┋  ➠ ${config.prefix}${fancyText(cmd.name)}*\n`;
-  });
-
-  menuText += `*╰─────────────────♡︎*\n\n`;
-}
-
-// Economy Commands
-if (categories.economy) {
-  const economyCmds = categories.economy.filter(
-    (cmd) => !cmd.ownerOnly || extra.isOwner
-  );
-
-  if (economyCmds.length) {
-    menuText += `*╭-•🫀 Ξ ⤹• ᴇᴄᴏɴᴏᴍʏ ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*\n`;
-
-    economyCmds.forEach(cmd => {
-      menuText += `*┋  ➠ ${config.prefix}${fancyText(cmd.name)}*\n`;
-    });
-
-    menuText += `*╰─────────────────♡︎*\n\n`;
-  }
-}
-
-// Utility Commands
-if (categories.utility) {
-  menuText += `*╭-•🫀 Ξ ⤹• ᴜᴛɪʟɪᴛʏ ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*\n`;
-
-  categories.utility.forEach(cmd => {
-    menuText += `*┋  ➠ ${config.prefix}${fancyText(cmd.name)}*\n`;
-  });
-
-  menuText += `*╰─────────────────♡︎*\n\n`;
-}
-
-// Anime Commands
-if (categories.anime) {
-  menuText += `*╭-•🫀 Ξ ⤹• ᴀɴɪᴍᴇ ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*\n`;
-
-  categories.anime.forEach(cmd => {
-    menuText += `*┋  ➠ ${config.prefix}${fancyText(cmd.name)}*\n`;
-  });
-
-  menuText += `*╰─────────────────♡︎*\n\n`;
-}
-
-// Textmaker Commands
-if (categories.textmaker) {
-  menuText += `*╭-•🫀 Ξ ⤹• ᴛᴇxᴛᴍᴀᴋᴇʀ ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*\n`;
-
-  categories.textmaker.forEach(cmd => {
-    menuText += `*┋  ➠ ${config.prefix}${fancyText(cmd.name)}*\n`;
-  });
-
-  menuText += `*╰─────────────────♡︎*\n\n`;
-}
-menuText += `_*Made with love by X-♡𝐑ꫝɴꫝ♡😩🫶*_\n`;   
-
-
-
-
-
-
-
-
-
-      
-
-      
-            // ==============================
-      // CONTACT CARD INFO
+      // ==============================
+      // READ MORE
       // ==============================
 
-      const botNumber = sock.user.id
-        .split(':')[0]
-        .split('@')[0];
-
-      const contactName = '⎯͢^᪲𝐒ʜꫝʜɪɴ 𝐑ꫝɴꫝ𐙚';
-
-      const vcard = [
-        'BEGIN:VCARD',
-        'VERSION:3.0',
-        `FN:${contactName}`,
-        `N:${contactName};;;;`,
-        `TEL;type=CELL;type=VOICE;waid=${botNumber}:+${botNumber}`,
-        'END:VCARD'
-      ].join('\n');
+      menuText += readMore;
 
       // ==============================
-      // CONTACT CARD QUOTE
+      // PACKAGE FILTER
       // ==============================
 
-      const quotedContact = {
-        key: {
-          remoteJid: extra.from,
-          fromMe: true,
-          id: `CONTACT_${Date.now()}`,
-          participant: sock.user.id
-        },
-        message: {
-          contactMessage: {
-            displayName: contactName,
-            vcard: vcard
-          }
-        },
-        messageTimestamp: Math.floor(Date.now() / 1000)
-      };
+      const selectedPackage = args[0]
+        ? String(args[0]).toLowerCase()
+        : null;
 
-      // ==============================
-      // SEND MENU WITH IMAGE + VCARD
-      // ==============================
+      if (
+        selectedPackage &&
+        !categories[selectedPackage]
+      ) {
 
-      const fs = require('fs');
-      const path = require('path');
-      const imagePath = path.join(__dirname, '../../utils/bot_image.jpg');
+        menuText += `
 
-      if (fs.existsSync(imagePath)) {
-        const imageBuffer = fs.readFileSync(imagePath);
+🍌 *Package not found: ${selectedPackage}*
 
-        await sock.sendMessage(extra.from, {
-          image: imageBuffer,
-          caption: menuText,
-          mentions: [extra.sender],
-          contextInfo: {
-            forwardingScore: 1,
-            isForwarded: true,
-            forwardedNewsletterMessageInfo: {
-              newsletterJid: config.newsletterJid || '120363429830985012@newsletter',
-              newsletterName: config.botName,
-              serverMessageId: -1
-            }
-          }
-        }, { quoted: quotedContact });
+*Available Packages:*
+`;
+
+        orderedCats.forEach(category => {
+          menuText += `├◈ ${category}\n`;
+        });
+
+      } else if (selectedPackage) {
+
+        menuText += `
+*╭────❒ ${selectedPackage.toUpperCase()} ❒*
+`;
+
+        categories[selectedPackage].forEach(cmd => {
+          menuText += `*├◈ ${prefix}${cmd.name}*\n`;
+        });
+
+        menuText += `*┕─────────────❒*\n`;
 
       } else {
-        await sock.sendMessage(extra.from, {
-          text: menuText,
-          mentions: [extra.sender]
-        }, { quoted: quotedContact });
+
+        // ==============================
+        // ALL COMMAND CATEGORIES
+        // ==============================
+
+        const categoryTitles = {
+          general: 'ɢᴇɴᴇʀᴀʟ',
+          ai: 'ᴀɪ',
+          group: 'ɢʀᴏᴜᴘ',
+          admin: 'ᴀᴅᴍɪɴ',
+          owner: 'ᴏᴡɴᴇʀ',
+          media: 'ᴍᴇᴅɪᴀ',
+          fun: 'ғᴜɴ',
+          economy: 'ᴇᴄᴏɴᴏᴍʏ',
+          utility: 'ᴜᴛɪʟɪᴛʏ',
+          anime: 'ᴀɴɪᴍᴇ',
+          textmaker: 'ᴛᴇxᴛᴍᴀᴋᴇʀ'
+        };
+
+        for (const category of orderedCats) {
+
+          let list = categories[category];
+
+          if (category === 'economy') {
+            list = list.filter(
+              cmd => !cmd.ownerOnly || extra.isOwner
+            );
+          }
+
+          if (!list.length) continue;
+
+          const title =
+            categoryTitles[category] ||
+            category.toUpperCase();
+
+          menuText += `
+*╭-•🫀 Ξ ⤹• ${title} ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*
+`;
+
+          list.forEach(cmd => {
+            menuText += `*┋  ➠ ${prefix}${cmd.name}*\n`;
+          });
+
+          menuText +=
+            `*╰─────────────────♡︎*\n\n`;
+        }
       }
-      
 
-      
- 
+      // ==============================
+      // THUMBNAIL
+      // ==============================
 
+      const thumbnail = await getThumbnail();
 
- 
-       
-   
-   
+      // ==============================
+      // LOCATION MENU MESSAGE
+      // ==============================
 
-           
+      await sock.relayMessage(
+        extra.from,
+        {
+          buttonsMessage: {
 
- 
-   
-     
-              
-            
-          
-        
- 
+            buttons: [
+              {
+                buttonId: '.channel',
+                buttonText: {
+                  displayText: '🍅 View Channel'
+                },
+                type: 1
+              }
+            ],
 
-        
-          
- 
-      
-      
+            contentText: menuText,
+
+            // Channel URL removed from footer
+            footerText: FOOTER,
+
+            contextInfo: {
+              mentionedJid: [extra.sender],
+              forwardingScore: 1,
+              isForwarded: true
+            },
+
+            headerType: 6,
+
+            locationMessage: {
+              degreesLatitude: 0,
+              degreesLongitude: 0,
+              name: `${BOT_NAME} • 🟢 Online`,
+              address: `Type ${prefix}menu <package> for more`,
+              jpegThumbnail: thumbnail
+            },
+
+            viewOnce: true
+          }
+        },
+        {
+          additionalNodes: [
+            {
+              tag: 'biz',
+              attrs: {},
+              content: [
+                {
+                  tag: 'interactive',
+                  attrs: {
+                    type: 'native_flow',
+                    v: '1'
+                  },
+                  content: [
+                    {
+                      tag: 'native_flow',
+                      attrs: {
+                        v: '9',
+                        name: 'mixed'
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      );
+
     } catch (error) {
-      await extra.reply(`❌ Error: ${error.message}`);
+
+      console.error('menu.js error:', error);
+
+      await extra.reply(
+        `❌ Error: ${error.message}`
+      );
     }
   }
 };
