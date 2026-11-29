@@ -1192,14 +1192,19 @@ const handleGroupUpdate = async (sock, update) => {
             minute: '2-digit',
             hour12: true
           });
-          const welcomeMsg = fillJoinTemplate(groupSettings.welcomeMessage, {
-            user: target.mentionText,
-            group: groupName,
-            count: groupMetadata.participants.length,
-            time: timeString,
-            desc: groupDesc,
-            botName: config.botName,
-          });
+          const welcomeMsg = `*⎯꯭𝆭̽🌸᭡᪳🦢𓆪 𝐇ᴇʏ ${target.mentionText}..! 🥰*
+
+*⎯꯭𝆭̽🤍 আমাদের গুরুপ( ${groupName} ) তে! আপনাকে স্বাগতম..!* 🌷
+
+*╭───「 🌸 𝐖ᴇʟᴄᴏᴍᴇ 🌸 」*
+*│ 🦢 A new soul, ꫝ new smile...!*
+*│ 🌷 A new bond, ꫝ new memory..!*
+*│ ❤️‍🩹 Our Smꫝll fꫝmily..!🫀🫶*
+*╰───────────────*
+
+*⎯͢✧ 𝐓ʜꫝɴᴋ ʏᴏᴜ ғᴏʀ 𝐉ᴏɪɴɪɴɢ ᴜs 💞✨*
+*𝐌ᴇᴍʙᴇʀs: ${groupMetadata.participants.length} 🫵🎀*
+*⎯᳝֟፝֟𝐒ʜꫝʜɪɴ-♡𝐑ꫝɴꫝ♡😩🫶*`;
           
           let imageBuffer = null;
 
