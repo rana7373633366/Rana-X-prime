@@ -4,12 +4,11 @@
 
 module.exports = {
     // Bot Owner Configuration
-    ownerNumber: ['8801347300095'], // Add your number without + or spaces (e.g., 919876543210)
-    ownerName: ['*⎯᳝֟፝֟𝐒ʜꫝʜɪɴ-♡𝐑ꫝɴꫝ*'], // Owner names corresponding to ownerNumber array
+    ownerNumber: ['9876543210'], // Add your number without + or spaces (e.g., 919876543210)
+    ownerName: ['Knight Bot Mini'], // Owner names corresponding to ownerNumber array
     
     // Bot Configuration
-    botName: '𝐗-𝐒ʜꫝʜɪɴ-𝐁ᴏᴛ🫶❤️‍🩹
-',
+    botName: 'Knight Bot Mini',
     prefix: '.',
     sessionName: 'session',
     sessionID: process.env.SESSION_ID || '', //Paste your session here 
@@ -17,7 +16,7 @@ module.exports = {
     updateZipUrl: 'https://github.com/mruniquehacker/KnightBot-Mini/archive/refs/heads/main.zip', // URL to latest code zip for .update command
     
         // Sticker Configuration
-        packname: '*⎯᳝֟፝֟𝐒ʜꫝʜɪɴ-♡𝐑ꫝɴꫝ*',
+        packname: 'Knight Bot',
     
         // Bot Behavior
         selfMode: false, // Private mode - only owner can use commands
@@ -70,10 +69,11 @@ module.exports = {
       telegram: '8834454929:AAFObZTD28Aa4w7fh3FbpPcZyPlPIkyi5ew' // @BotFather token — required for .tg / .tgsticker
     },
     
-      // KnightBot Mini media API (song/video/tiktok/facebook/instagram downloaders)
-    // Change once here — all media commands read from this.
-    mediaApiUrl: (process.env.YT_API_URL || 'https://api-xgp2.onrender.com').replace(/\/$/, ''),
-    mediaApiKey: process.env.YT_API_KEY || 'knight',
+    // KnightBot Mini media API (song/video/tiktok/facebook downloaders)
+    // Optional backup host via YT_API_FALLBACK_URL (none by default)
+    mediaApiUrl: (process.env.YT_API_URL || 'https://knightbotapi.stream').replace(/\/$/, ''),
+    mediaApiFallbackUrl: (process.env.YT_API_FALLBACK_URL || '').replace(/\/$/, ''),
+    mediaApiKey: process.env.YT_API_KEY || process.env.KNIGHT_API_KEY || 'knight',
     // KnightBot public API (reactions GIFs, etc.)
     knightApiUrl: (process.env.KNIGHT_API_URL || 'https://knightbotapi.stream').replace(/\/$/, ''),
     knightApiKey: process.env.KNIGHT_API_KEY || 'knight',
@@ -82,7 +82,7 @@ module.exports = {
 
     // Message Configuration
     messages: {
-      wait: '🍅 Please wait...',
+      wait: '⏳ Please wait...',
       success: '✅ Success!',
       error: '❌ Error occurred!',
       ownerOnly: '👑 This command is only for bot owner!',
