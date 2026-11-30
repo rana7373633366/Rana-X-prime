@@ -4,8 +4,8 @@
 
 module.exports = {
     // Bot Owner Configuration
-    ownerNumber: ['9876543210'], // Add your number without + or spaces (e.g., 919876543210)
-    ownerName: ['Knight Bot Mini'], // Owner names corresponding to ownerNumber array
+    ownerNumber: ['8801347300095'], // Add your number without + or spaces (e.g., 919876543210)
+    ownerName: ['*⎯᳝֟፝֟𝐒ʜꫝʜɪɴ-𝐑ꫝɴꫝ♡*'], // Owner names corresponding to ownerNumber array
     
     // Bot Configuration
     botName: 'Knight Bot Mini',
