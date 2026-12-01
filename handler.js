@@ -22,6 +22,296 @@ const groupStatusTracker = require('./utils/groupStatusTracker');
 
 // Group metadata cache to prevent rate limiting
 const groupMetadataCache = new Map();
+// Auto Mood message counter
+const autoMoodCounters = new Map();
+
+const AUTO_MOOD_MESSAGES = [
+  // 😂 Funny Mood
+  '😂 আরে ভাই, গ্রুপটা এত চুপচাপ কেন?',
+  '🤣 সবাই কি আজকে ঘুমের রাজ্যে?',
+  '😜 কেউ একটা মজার কথা বলো!',
+  '🤭 গ্রুপে কি আজ নীরবতার প্রতিযোগিতা চলছে?',
+  '😎 আজকে সবাই এত ভদ্র কেন?',
+  '😂 হাসতে থাকো, জীবন ছোট!',
+  '🤣 কে কে অনলাইনে আছো হাজিরা দাও!',
+  '😆 গ্রুপে একটা হাসির ঝড় দরকার!',
+  '🙈 চুপচাপ থাকলে কিন্তু জরিমানা হবে!',
+  '🤪 আজকে কার মাথায় দুষ্টুমি চলছে?',
+  '😂 এত সিরিয়াস হওয়ার কিছু নেই!',
+  '😹 কেউ কি হাসির খবর জানো?',
+  '🤣 গ্রুপের সবাই কোথায় হারিয়ে গেলে?',
+  '😜 আজকে একটু পাগলামি হোক!',
+  '🤭 মনে হচ্ছে সবাই লুকিয়ে লুকিয়ে গ্রুপ দেখছে!',
+  '😆 কথা বলো, কিবোর্ড নষ্ট হয়নি তো?',
+  '😂 গ্রুপে ঢুকেই নীরবতা পেলাম!',
+  '🤣 কেউ একজন মজা করে কিছু বলো!',
+  '😎 আজকে মুডটা একদম রাজকীয়!',
+  '🤪 জীবনটা উপভোগ করো, বেশি চিন্তা নয়!',
+
+  // ❤️ Love Mood
+  '❤️ ভালোবাসা থাকলে দূরত্ব কোনো ব্যাপার না!',
+  '🥰 প্রিয় মানুষগুলোই জীবনের সুন্দর উপহার!',
+  '💗 ভালোবাসা মানে একে অপরকে বুঝতে পারা!',
+  '💕 কিছু মানুষ অল্প সময়েই আপন হয়ে যায়!',
+  '🫶 সম্পর্ক টিকে থাকে বিশ্বাস আর সম্মানে!',
+  '💞 আপন মানুষদের কখনো অবহেলা করো না!',
+  '🌹 ভালোবাসা সুন্দর, যদি মানুষটা সত্যি হয়!',
+  '🥹 প্রিয় মানুষটার একটু খোঁজ নেওয়াও ভালোবাসা!',
+  '💖 মনের মানুষ পাশে থাকলে সব সুন্দর লাগে!',
+  '🫀 ভালোবাসা কথায় নয়, কাজে প্রকাশ পায়!',
+  '💘 কিছু সম্পর্কের কোনো নাম লাগে না!',
+  '🌸 আপন মানুষ মানেই এক টুকরো শান্তি!',
+  '💕 যার মনে জায়গা আছে, সে কখনো দূরে নয়!',
+  '🥰 ভালোবাসার মানুষকে সময় দাও!',
+  '❤️ সত্যিকারের সম্পর্ক কখনো অবহেলা করে না!',
+  '💗 ছোট ছোট যত্নেই ভালোবাসা বেঁচে থাকে!',
+  '🫶 সবাই ভালো থাকুক, এটাই কামনা!',
+  '🌷 প্রিয় মানুষদের হাসিই অনেক বড় পাওয়া!',
+  '💞 ভালোবাসা সুন্দর, যদি দুজনের মন পরিষ্কার থাকে!',
+  '💓 কিছু মানুষ হৃদয়ে আলাদা জায়গা নিয়ে থাকে!',
+
+  // 🥺 Emotional Mood
+  '🥺 হাসির আড়ালেও অনেক না বলা কথা থাকে!',
+  '😔 সবসময় ভালো থাকার অভিনয় করা সহজ নয়!',
+  '💔 কিছু অনুভূতি কাউকে বোঝানো যায় না!',
+  '🥲 কখনো কখনো নীরবতাই অনেক কথা বলে!',
+  '😢 মন খারাপেরও একটা গল্প থাকে!',
+  '🖤 সবাই পাশে থাকে না, এটাই বাস্তবতা!',
+  '🥹 কিছু স্মৃতি কখনো ভোলা যায় না!',
+  '😞 মানুষ বদলায়, সময়ও বদলায়!',
+  '🌧️ মেঘলা দিনেও সুন্দর কিছু মুহূর্ত থাকে!',
+  '💭 কিছু কথা মনে জমে থাকে!',
+  '😔 সবাইকে নিজের কষ্ট বোঝানো যায় না!',
+  '🥺 একটু যত্ন অনেক বড় শান্তি দিতে পারে!',
+  '🫂 মন খারাপ হলে প্রিয়জনের সাথে কথা বলো!',
+  '💗 নিজের মনকেও একটু সময় দাও!',
+  '🥲 কিছু অপেক্ষার শেষ হয় না!',
+  '🌙 রাত যত গভীর, চিন্তাও তত বাড়ে!',
+  '🖤 সব হাসির পেছনে আনন্দ থাকে না!',
+  '😶 চুপ থাকা মানেই রাগ নয়!',
+  '🥺 কেউ একজন বুঝুক, এমন ইচ্ছা সবারই থাকে!',
+  '💔 অবহেলা কখনো কখনো অনেক কিছু বদলে দেয়!',
+
+  // 🌸 Friendship Mood
+  '🫂 বন্ধুত্ব মানে বিপদে পাশে থাকা!',
+  '💗 ভালো বন্ধু জীবনের বড় সম্পদ!',
+  '🥰 বন্ধুদের সাথে কাটানো সময় সেরা!',
+  '🤝 বন্ধুত্বে বিশ্বাসটাই সবচেয়ে গুরুত্বপূর্ণ!',
+  '🌸 বন্ধুরা থাকলে জীবনটা একটু বেশি সুন্দর!',
+  '😎 বন্ধুত্বের কোনো বয়স হয় না!',
+  '🫶 বন্ধু মানেই নির্ভরতার আরেক নাম!',
+  '😂 বন্ধুদের সাথে পাগলামিই আলাদা!',
+  '💞 দূরে থেকেও বন্ধুত্ব বেঁচে থাকে!',
+  '🥹 কিছু বন্ধু পরিবারের মতো হয়ে যায়!',
+  '🤗 বন্ধুকে কখনো একা অনুভব করতে দিও না!',
+  '🌷 ভালো বন্ধু পাওয়া ভাগ্যের ব্যাপার!',
+  '❤️ বন্ধুত্বে স্বার্থ নয়, আন্তরিকতা দরকার!',
+  '😜 বন্ধুদের সাথে একটু দুষ্টুমি হোক!',
+  '🫂 পাশে থাকার নামই বন্ধুত্ব!',
+  '💖 বন্ধুদের হাসিখুশি থাকাই কাম্য!',
+  '🤍 বন্ধুত্ব সুন্দর থাকুক সারাজীবন!',
+  '🌼 বন্ধু মানেই মন খুলে কথা বলার জায়গা!',
+  '😆 বন্ধুরা থাকলে বিরক্তিও মজার লাগে!',
+  '🫶 সবাই নিজের বন্ধুদের যত্ন নিও!',
+
+  // 😎 Attitude Mood
+  '😎 নিজের মতো থাকো, সবাইকে খুশি করতে হবে না!',
+  '🔥 সম্মান দিলে সম্মান পাবে!',
+  '👑 নিজের মূল্য নিজেই বুঝতে শেখো!',
+  '💯 কথার চেয়ে কাজের মূল্য বেশি!',
+  '🖤 আত্মসম্মান সবার আগে!',
+  '😌 চুপ থাকা মানেই দুর্বলতা নয়!',
+  '⚡ সময়ই সবকিছুর উত্তর দেয়!',
+  '👑 নিজের গল্পের নায়ক নিজেই হও!',
+  '🔥 স্বপ্ন বড় রাখো, চেষ্টা চালিয়ে যাও!',
+  '💪 নিজের ওপর বিশ্বাস রাখো!',
+  '😎 সবার মন জেতা সম্ভব নয়!',
+  '🖤 নিজের শান্তিকে গুরুত্ব দাও!',
+  '💯 মানুষ নয়, নিজের নীতিতে অটল থাকো!',
+  '✨ ধৈর্য ধরো, ভালো সময় আসবে!',
+  '🚀 প্রতিদিন একটু একটু করে এগিয়ে যাও!',
+  '😌 অযথা তর্ক নয়, শান্তিই ভালো!',
+  '🔥 নিজের কাজ দিয়ে পরিচয় তৈরি করো!',
+  '👑 সম্মান কখনো জোর করে পাওয়া যায় না!',
+  '💪 হাল ছেড়ো না, চেষ্টা চালিয়ে যাও!',
+  '🌟 নিজের আলোয় আলোকিত হও!',
+
+  // 🌙 Night Mood
+  '🌙 রাতের নীরবতায় কত কথা মনে পড়ে!',
+  '✨ সবাই সুন্দর একটা রাত কাটাও!',
+  '🌃 রাত মানেই একটু নিজের সাথে সময়!',
+  '💤 বেশি রাত জেগো না, বিশ্রাম নাও!',
+  '🌙 চাঁদের আলোয় মনটা শান্ত থাকুক!',
+  '⭐ সবার স্বপ্নগুলো পূরণ হোক!',
+  '🥱 ঘুম পাচ্ছে, কিন্তু গ্রুপ ছাড়তে মন চায় না!',
+  '💗 শুভরাত্রি, সবাই ভালো থেকো!',
+  '🌌 রাতের আকাশটা সত্যিই সুন্দর!',
+  '😴 এবার ঘুমানোর সময় হয়েছে!',
+  '🌙 মনের সব ক্লান্তি দূর হয়ে যাক!',
+  '✨ আগামীকাল হোক আরও সুন্দর!',
+  '🫶 সবাই নিজের যত্ন নিও!',
+  '💭 ঘুমানোর আগে ভালো কিছু ভাবো!',
+  '🌃 নীরব রাত, হাজারো ভাবনা!',
+  '🥹 কিছু মানুষ রাতেও মনে পড়ে!',
+  '⭐ সবার জীবনে শান্তি আসুক!',
+  '😴 ঘুমিয়ে পড়ো, কাল আবার দেখা হবে!',
+  '🌙 রাতটা সবার জন্য সুন্দর হোক!',
+  '💖 ভালো থেকো প্রিয় মানুষগুলো!',
+
+  // ☀️ Morning Mood
+  '☀️ সুপ্রভাত! সবাই কেমন আছো?',
+  '🌸 নতুন সকাল, নতুন আশা!',
+  '🌞 দিনটা সবার সুন্দর কাটুক!',
+  '🥰 ঘুম থেকে উঠেছো তো সবাই?',
+  '🌼 হাসিমুখে দিন শুরু করো!',
+  '💗 সকালের শুভেচ্ছা রইল সবার জন্য!',
+  '☕ এক কাপ চা হলে মন্দ হতো না!',
+  '🌻 নতুন দিনে নতুন স্বপ্ন দেখো!',
+  '✨ আজকের দিনটা হোক আনন্দময়!',
+  '🌞 সবাই নিজের যত্ন নিও!',
+  '🫶 ভালো কিছু দিয়ে সকাল শুরু হোক!',
+  '🌸 হাসতে ভুলে যেও না!',
+  '☀️ আজকে সবাই ভালো কিছু করো!',
+  '💖 সবার জন্য রইল অনেক শুভকামনা!',
+  '🌷 সুন্দর সকাল, সুন্দর মন!',
+  '😎 আজকের দিনটা নিজের করে নাও!',
+  '🌼 মন ভালো রাখার চেষ্টা করো!',
+  '☕ চা খেয়েছো নাকি এখনো?',
+  '🌞 সবাইকে সকালের ভালোবাসা!',
+  '✨ আজ নতুন কিছু শেখার দিন!',
+
+  // 💭 Life Mood
+  '🌱 জীবন মানেই শেখা আর এগিয়ে যাওয়া!',
+  '💯 সময়ের মূল্য দিতে শেখো!',
+  '🌈 খারাপ সময় চিরদিন থাকে না!',
+  '✨ ছোট ছোট আনন্দেই জীবন সুন্দর!',
+  '🕊️ নিজের মনে শান্তি রাখো!',
+  '🌻 প্রতিদিন নতুন করে শুরু করা যায়!',
+  '💪 পরিশ্রম কখনো বৃথা যায় না!',
+  '🌸 জীবনকে সহজভাবে নিতে শেখো!',
+  '🤍 কাউকে কষ্ট দিয়ে সুখী হওয়া যায় না!',
+  '🌿 ভালো মানুষ হওয়ার চেষ্টা করো!',
+  '💭 নিজের ভুল থেকে শিক্ষা নাও!',
+  '⭐ স্বপ্ন দেখো, চেষ্টা করো!',
+  '🫶 মানুষের সাথে ভালো ব্যবহার করো!',
+  '🌼 প্রতিটি দিনই নতুন সুযোগ!',
+  '💗 জীবনে কৃতজ্ঞ থাকতে শেখো!',
+  '🌈 একদিন সবকিছু সুন্দর হবে!',
+  '🔥 লক্ষ্য ঠিক রাখো!',
+  '🕊️ ক্ষমা করতে শেখাও এক ধরনের শক্তি!',
+  '✨ নিজের উন্নতিতে মনোযোগ দাও!',
+  '🌱 ধীরে হলেও এগিয়ে যাও!',
+
+  // 🤭 Group Mood
+  '🤭 গ্রুপে এত নীরবতা কেন?',
+  '😂 সবাই একটু কথা বলো!',
+  '❤️ এই গ্রুপের সবাই ভালো থেকো!',
+  '🫶 গ্রুপটা হাসিখুশি থাকুক!',
+  '😎 আজকে কারা সবচেয়ে অ্যাকটিভ?',
+  '🤣 অ্যাডমিন কোথায় গেলেন?',
+  '🌸 সবাই মিলে সুন্দর একটা পরিবার!',
+  '🥰 গ্রুপের মানুষগুলো অনেক ভালো!',
+  '🤗 নতুন যারা আছো, সবাইকে স্বাগতম!',
+  '💗 গ্রুপে ভালোবাসা ছড়িয়ে দাও!',
+  '😜 কেউ কি গল্প করতে চাও?',
+  '😂 গ্রুপটা আবার জেগে উঠুক!',
+  '🫶 সবাই একে অপরকে সম্মান করো!',
+  '🌼 সুন্দর পরিবেশ বজায় রাখো!',
+  '🤭 কে কে শুধু মেসেজ পড়ে চলে যাও?',
+  '💞 গ্রুপের বন্ধনটা অটুট থাকুক!',
+  '🤣 আজকে কে সবচেয়ে বেশি কথা বলবে?',
+  '❤️ সবাই মিলে আনন্দে থাকি!',
+  '😆 একটা হাসির ইমোজি দাও!',
+  '🌸 এই গ্রুপে শান্তি বজায় থাকুক!',
+
+  // 🥹 Care Mood
+  '🫶 নিজের যত্ন নিতে ভুলে যেও না!',
+  '💗 মন খারাপ হলে একটু বিশ্রাম নাও!',
+  '🥰 খেয়েছো তো সবাই?',
+  '🤍 নিজের শরীর ও মনের যত্ন নাও!',
+  '🌸 সবসময় হাসিখুশি থাকার চেষ্টা করো!',
+  '🫂 কারো মন খারাপ থাকলে পাশে দাঁড়াও!',
+  '💞 ছোট্ট একটা খোঁজ নেওয়াও অনেক কিছু!',
+  '🥹 কাউকে একা অনুভব করতে দিও না!',
+  '🌷 নিজের মানুষদের সময় দাও!',
+  '❤️ সবাই নিরাপদে ও ভালো থাকো!',
+  '🤗 প্রয়োজন হলে কাছের মানুষের সাথে কথা বলো!',
+  '💖 নিজের প্রতি সদয় হও!',
+  '🌼 একটু হাসো, মনটা ভালো হবে!',
+  '🫶 কারো কথা মন দিয়ে শোনাও যত্ন!',
+  '💗 ভালো থাকাটা খুব জরুরি!',
+  '🥰 প্রিয় মানুষদের অবহেলা করো না!',
+  '🌻 সবার জীবনে সুখ আসুক!',
+  '🤍 নিজের মূল্য কখনো ভুলে যেও না!',
+  '🫂 পাশে থাকার মানুষগুলোকে আগলে রেখো!',
+  '💞 যত্ন আর সম্মান সম্পর্ককে সুন্দর করে!',
+
+  // 😅 Random Mood
+  '😅 আজকে মুডটা একটু অদ্ভুত!',
+  '🤔 কী করা যায় এখন?',
+  '😴 ঘুম আর অলসতা দুটোই বেড়ে গেছে!',
+  '🥳 আজকে আনন্দ করার দিন!',
+  '🙃 সবকিছু ঠিকঠাক চলছে তো?',
+  '🤫 একটা গোপন কথা বলব?',
+  '😇 সবাই ভালো মানুষ হয়ে যাও!',
+  '🤩 আজকে মনটা বেশ ভালো!',
+  '😋 কিছু খেতে ইচ্ছা করছে!',
+  '🥲 সময় কত দ্রুত চলে যায়!',
+  '😌 একটু শান্তিতে থাকতে চাই!',
+  '🎉 আনন্দে কাটুক সবার সময়!',
+  '🧐 গ্রুপে নতুন কী খবর?',
+  '🤗 সবাইকে অনেক শুভেচ্ছা!',
+  '💫 ভালো কিছু ঘটুক আজ!',
+  '😆 আজকে হাসির কোনো কমতি নেই!',
+  '🌈 মন ভালো রাখার দায়িত্ব নিজের!',
+  '🥰 হাসি ছড়িয়ে দাও চারদিকে!',
+  '✨ সুন্দর মুহূর্তগুলো উপভোগ করো!',
+  '🫶 সবার দিনটা ভালো কাটুক!',
+
+  // 💔 More Emotional
+  '😔 কিছু মানুষকে খুব সহজে ভুলে যাওয়া যায় না!',
+  '🥺 একটু গুরুত্ব পাওয়ার ইচ্ছা সবার থাকে!',
+  '💭 মনে অনেক কথা, বলার মানুষ কম!',
+  '🖤 নীরবতারও একটা ভাষা আছে!',
+  '🥲 সব প্রশ্নের উত্তর পাওয়া যায় না!',
+  '🌧️ কিছু দিন মনটা এমনিতেই খারাপ থাকে!',
+  '🤍 ভালো মানুষদের কদর করতে শেখো!',
+  '💔 বিশ্বাস ভাঙলে সম্পর্ক বদলে যায়!',
+  '😞 কখনো কখনো নিজের সাথেই কথা বলতে ইচ্ছা করে!',
+  '🥹 স্মৃতিগুলো বড় অদ্ভুত!',
+  '🌙 কিছু অনুভূতি রাতেই বেশি জাগে!',
+  '🫶 একটু ভালো ব্যবহার অনেক কিছু বদলে দেয়!',
+  '😔 সবসময় সবকিছু মনের মতো হয় না!',
+  '💭 অপেক্ষা করতে করতেও মানুষ ক্লান্ত হয়!',
+  '🥺 প্রিয় মানুষদের সময় দেওয়া দরকার!',
+  '🖤 নিজের কষ্ট নিজেই সামলাতে হয় কখনো!',
+  '🤍 মনটা ভালো থাকুক সবার!',
+  '🌸 খারাপ দিনও একসময় শেষ হয়!',
+  '💗 একটু ভালোবাসা অনেক বড় শক্তি!',
+  '🫂 সবাই একে অপরের প্রতি সদয় হও!',
+
+  // 🎊 Celebration Mood
+  '🎉 আনন্দ ভাগ করলে আরও বেড়ে যায়!',
+  '🥳 আজকে একটু উৎসবের মুড হোক!',
+  '🎊 সবাই মিলে হাসিখুশি থাকি!',
+  '🌟 সবার স্বপ্ন পূরণ হোক!',
+  '💖 আনন্দের মুহূর্তগুলো মনে রেখো!',
+  '🎈 ছোট ছোট সাফল্যও উদযাপন করো!',
+  '🥰 হাসি থাকুক সবার মুখে!',
+  '🌸 সুন্দর দিনগুলোর অপেক্ষায়!',
+  '🎉 ভালো খবর শোনার অপেক্ষায় আছি!',
+  '✨ সবার জীবনে নতুন আলো আসুক!',
+  '💞 ভালোবাসা আর আনন্দ ছড়িয়ে পড়ুক!',
+  '🥳 আজকের দিনটা স্মরণীয় হোক!',
+  '🌈 প্রতিটি মুহূর্ত সুন্দর হোক!',
+  '🎊 সবাইকে অনেক অনেক শুভকামনা!',
+  '💗 আনন্দে ভরে উঠুক সবার জীবন!',
+  '🌻 ভালো সময় আসবেই, বিশ্বাস রাখো!',
+  '🎈 হাসতে থাকো, এগিয়ে যাও!',
+  '🥰 সুখী থাকুক প্রিয় মানুষগুলো!',
+  '⭐ প্রতিটি স্বপ্ন একদিন সত্যি হোক!',
+  '🎉 সবার জন্য রইল ভালোবাসা!'
+];
 const CACHE_TTL = 60000; // 1 minute cache
 
 // Load all commands
@@ -612,7 +902,47 @@ const handleMessage = async (sock, msg) => {
         mentions: ctx?.mentionedJid || [],
         sticker: !!(content?.stickerMessage || msg.message?.stickerMessage),
       });
+  // Auto Mood — send one random mood after every 5 member messages
+  if (!msg.key.fromMe) {
+    try {
+      const moodSettings = database.getGroupSettings(from);
+      const moodKey = from;
 
+      if (moodSettings.autoMood) {
+        const moodText =
+          content?.conversation ||
+          content?.extendedTextMessage?.text ||
+          content?.imageMessage?.caption ||
+          content?.videoMessage?.caption ||
+          '';
+
+        // Commands should not count as mood messages
+        if (!String(moodText).trim().startsWith(config.prefix)) {
+          const currentCount = (autoMoodCounters.get(moodKey) || 0) + 1;
+
+          if (currentCount >= 5) {
+            autoMoodCounters.set(moodKey, 0);
+
+            const randomMood =
+              AUTO_MOOD_MESSAGES[
+                Math.floor(Math.random() * AUTO_MOOD_MESSAGES.length)
+              ];
+
+            await sock.sendMessage(from, {
+              text: randomMood
+            }, { quoted: msg });
+
+          } else {
+            autoMoodCounters.set(moodKey, currentCount);
+          }
+        }
+      } else {
+        autoMoodCounters.delete(moodKey);
+      }
+    } catch (error) {
+      console.error('[AutoMood Error]:', error.message);
+    }
+  }
       // Auto level-up when enough XP (economy ranks)
       if (!msg.key.fromMe) {
         try {
@@ -637,72 +967,62 @@ const handleMessage = async (sock, msg) => {
     // Return early for non-group messages with no recognizable content
     if (!content || actualMessageTypes.length === 0) return;
     
-    // 🔹 Button response should also check unwrapped content
+    
+    // 🔹 Button response handler
+    let buttonCommand = '';
+
     const btn = content.buttonsResponseMessage || msg.message?.buttonsResponseMessage;
+
     if (btn) {
       const buttonId = btn.selectedButtonId;
-      const displayText = btn.selectedDisplayText;
-      
-      // Handle button clicks by routing to commands
+
+      // Menu button
       if (buttonId === 'btn_menu') {
-        // Execute menu command
         const menuCmd = commands.get('menu');
         if (menuCmd) {
           await menuCmd.execute(sock, msg, [], {
-            from,
-            sender,
-            isGroup,
-            groupMetadata,
+            from, sender, isGroup, groupMetadata,
             isOwner: isOwner(sender),
             isAdmin: await isAdmin(sock, sender, from, groupMetadata),
             isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
             isMod: isMod(sender),
             reply: (text) => sock.sendMessage(from, { text }, { quoted: msg }),
-            react: (emoji) => sock.sendMessage(from, { react: { text: emoji, key: msg.key } })
-          });
-        }
-        return;
-      } else if (buttonId === 'btn_ping') {
-        // Execute ping command
-        const pingCmd = commands.get('ping');
-        if (pingCmd) {
-          await pingCmd.execute(sock, msg, [], {
-            from,
-            sender,
-            isGroup,
-            groupMetadata,
-            isOwner: isOwner(sender),
-            isAdmin: await isAdmin(sock, sender, from, groupMetadata),
-            isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
-            isMod: isMod(sender),
-            reply: (text) => sock.sendMessage(from, { text }, { quoted: msg }),
-            react: (emoji) => sock.sendMessage(from, { react: { text: emoji, key: msg.key } })
-          });
-        }
-        return;
-      } else if (buttonId === 'btn_help') {
-        // Execute list command again (help)
-        const listCmd = commands.get('list');
-        if (listCmd) {
-          await listCmd.execute(sock, msg, [], {
-            from,
-            sender,
-            isGroup,
-            groupMetadata,
-            isOwner: isOwner(sender),
-            isAdmin: await isAdmin(sock, sender, from, groupMetadata),
-            isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
-            isMod: isMod(sender),
-            reply: (text) => sock.sendMessage(from, { text }, { quoted: msg }),
-            react: (emoji) => sock.sendMessage(from, { react: { text: emoji, key: msg.key } })
+            react: (emoji) => sock.sendMessage(from, {
+              react: { text: emoji, key: msg.key }
+            })
           });
         }
         return;
       }
+
+      // Help button
+      if (buttonId === 'btn_help') {
+        const listCmd = commands.get('list');
+        if (listCmd) {
+          await listCmd.execute(sock, msg, [], {
+            from, sender, isGroup, groupMetadata,
+            isOwner: isOwner(sender),
+            isAdmin: await isAdmin(sock, sender, from, groupMetadata),
+            isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
+            isMod: isMod(sender),
+            reply: (text) => sock.sendMessage(from, { text }, { quoted: msg }),
+            react: (emoji) => sock.sendMessage(from, {
+              react: { text: emoji, key: msg.key }
+            })
+          });
+        }
+        return;
+      }
+
+      // Other command buttons (e.g. .ping)
+      if (buttonId && buttonId.startsWith(config.prefix)) {
+        buttonCommand = buttonId;
+      }
     }
-    
+
     // Get message body from unwrapped content
     let body = '';
+
     if (content.conversation) {
       body = content.conversation;
     } else if (content.extendedTextMessage) {
@@ -712,8 +1032,124 @@ const handleMessage = async (sock, msg) => {
     } else if (content.videoMessage) {
       body = content.videoMessage.caption || '';
     }
+
+    body = (buttonCommand || body || '').trim();
+
+
+
+
+
+
+
+
+ 
+  
+       
+       
+      
+  
+   
     
-    body = (body || '').trim();
+        
+     
+   
+
+ 
+
+   
+    
+ 
+       
+  
+    
+     
+        
+      
+ 
+    
+
+  
+
+  
+
+  
+
+
+    
+
+    
+      
+    
+
+        
+       
+        
+    
+          
+          
+          
+          
+       
+  
+      
+           
+           
+      
+
+        
+       
+   
+        
+
+        
+    
+        
+     
+         
+          
+
+      
+          
+     
+          
+            
+
+        
+        
+
+ 
+        
+     
+          
+        
+      
+       
+         
+           
+
+      
+            
+            
+        
+
+        
+       
+      
+ 
+    
+    
+
+ 
+
+
+
+  
+
+
+
+    
+    
+
     
     // Check antiall protection (owner only feature)
     if (isGroup) {
@@ -986,28 +1422,60 @@ const handleMessage = async (sock, msg) => {
       }
     }
 
-    // Chatbot — respond when bot is @mentioned or user replies to bot
-    if (!msg.key.fromMe && isGroup) {
-      const groupSettings = database.getGroupSettings(from);
-      if (groupSettings.chatbot) {
-        const ctx = content?.extendedTextMessage?.contextInfo
-          || content?.imageMessage?.contextInfo
-          || content?.videoMessage?.contextInfo
-          || content?.documentMessage?.contextInfo;
-        const mentionedJids = ctx?.mentionedJid || [];
-        const isMentioned = mentionedJids.some(jid => isBotJid(jid, sock));
-        const isReplyToBot = ctx?.participant && isBotJid(ctx.participant, sock);
+    // Human Chat AI — respond when bot is mentioned or replied to
+if (!msg.key.fromMe && isGroup) {
+  const groupSettings = database.getGroupSettings(from);
 
-        if ((isMentioned || isReplyToBot) && !body.startsWith(config.prefix)) {
-          if (groupSettings.suppress) {
-            const staff = isOwner(sender) || await isAdmin(sock, sender, from, groupMetadata);
-            if (!staff) return;
-          }
-          await chatbotCmd.handleChat(sock, msg, body, sender);
-          return;
-        }
+  if (groupSettings.chatbot) {
+    const ctx = content?.extendedTextMessage?.contextInfo
+      || content?.imageMessage?.contextInfo
+      || content?.videoMessage?.contextInfo
+      || content?.documentMessage?.contextInfo;
+
+    const mentionedJids = ctx?.mentionedJid || [];
+
+    const isMentioned = mentionedJids.some(jid =>
+      isBotJid(jid, sock)
+    );
+
+    const isReplyToBot =
+      ctx?.participant && isBotJid(ctx.participant, sock);
+
+    if ((isMentioned || isReplyToBot) && !body.startsWith(config.prefix)) {
+      if (groupSettings.suppress) {
+        const staff =
+          isOwner(sender) ||
+          await isAdmin(sock, sender, from, groupMetadata);
+
+        if (!staff) return;
       }
+
+      await chatbotCmd.handleChat(sock, msg, body, sender);
+      return;
     }
+  }
+}
+ 
+
+  
+   
+   
+          
+ 
+      
+       
+     
+
+        
+     
+           
+       
+          
+         
+      
+        
+      
+    
 
     // Check if message starts with prefix
     if (!body.startsWith(config.prefix)) return;
@@ -1264,7 +1732,7 @@ if (imageBuffer) {
           const profilePicUrl = target.profilePicUrl;
           const groupName = groupMetadata.subject || 'the group';
           const goodbyeMsg = fillJoinTemplate(
-            const goodbyeMsg = fillJoinTemplate(
+         
   `⎯꯭𝆭̽👤᭡᪳𓆪😂 𝐆ᴏᴏᴅʙʏᴇ @user
 
 *⎯꯭𝆭̽😂᭡᪳𓆪 মেসেজের বন্যায় সাঁতার না জানায় লিভ নিলো...!!*
