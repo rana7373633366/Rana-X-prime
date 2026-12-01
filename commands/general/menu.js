@@ -331,19 +331,39 @@ module.exports = {
       // ==============================
 
       await sock.relayMessage(
-        extra.from,
+  extra.from,
+  {
+    buttonsMessage: {
+      buttons: [
         {
-          buttonsMessage: {
+          buttonId: '.ping',
+          buttonText: {
+            displayText: '💖 Ping'
+          },
+          type: 1
+        }
+      ],
+      
+       
+        
 
-            buttons: [
-              {
-                buttonId: '.channel',
-                buttonText: {
-                  displayText: '🍅 View Channel'
-                },
-                type: 1
-              }
-            ],
+           
+              
+             
+  
+    
+ 
+     
+ 
+  
+  
+
+                
+           
+               
+                
+              
+           
 
             contentText: menuText,
 
