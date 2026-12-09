@@ -1,6 +1,8 @@
+
 /**
  * Menu Command
- * Location Preview + WebP Thumbnail + Read More
+ * Two Step Menu System
+ * Header → Full Menu Button → All Commands
  * CommonJS Baileys Version
  */
 
@@ -9,8 +11,8 @@ const { Jimp, JimpMime } = require('jimp');
 const config = require('../../config');
 const { loadCommands } = require('../../utils/commandLoader');
 
-// Optional WebP converter
 let sharp;
+
 try {
   sharp = require('sharp');
 } catch (e) {
@@ -26,8 +28,8 @@ const BOT_NAME = '𝐗-𝐒ʜꫝʜɪɴ-𝐁ᴏᴛ🫶❤️‍🩹';
 const BOT_PIC_URL =
   'https://i.ibb.co.com/23hFyWLh/file-00000000fcf48211b0fc9e44ba3ea555-1.webp';
 
-const CHANNEL_URL =
-  'https://whatsapp.com/channel/0029VbDb99r545uzXRmauV09';
+
+
 
 const FOOTER =
   '*Made with love by X-𝐒ʜꫝʜɪɴ♡𝐑ꫝɴꫝ♡😩🫶*';
@@ -65,7 +67,7 @@ function getRAM() {
 }
 
 // ==============================
-// WEBP TO JPEG THUMBNAIL
+// THUMBNAIL
 // ==============================
 
 async function getThumbnail() {
@@ -80,19 +82,13 @@ async function getThumbnail() {
       await response.arrayBuffer()
     );
 
-    // Convert WebP to JPEG using Sharp
     if (sharp) {
       return await sharp(buffer)
-        .resize(300, 300, {
-          fit: 'cover'
-        })
-        .jpeg({
-          quality: 80
-        })
+        .resize(300, 300, { fit: 'cover' })
+        .jpeg({ quality: 80 })
         .toBuffer();
     }
 
-    // Fallback: Jimp
     const image = await Jimp.read(buffer);
 
     image.cover({
@@ -105,11 +101,7 @@ async function getThumbnail() {
     });
 
   } catch (error) {
-    console.error(
-      'Menu thumbnail error:',
-      error.message
-    );
-
+    console.error('Thumbnail error:', error.message);
     return Buffer.alloc(0);
   }
 }
@@ -118,7 +110,7 @@ async function getThumbnail() {
 // GROUP COMMANDS
 // ==============================
 
-function getGroupedCommands() {
+function getGroupedCommands(extra) {
   const commands = loadCommands();
   const categories = {};
 
@@ -140,23 +132,235 @@ function getGroupedCommands() {
 }
 
 // ==============================
+// CATEGORY TITLES
+// ==============================
+
+const categoryTitles = {
+  general: 'ɢᴇɴᴇʀᴀʟ',
+  ai: 'ᴀɪ',
+  group: 'ɢʀᴏᴜᴘ',
+  admin: 'ᴀᴅᴍɪɴ',
+  owner: 'ᴏᴡɴᴇʀ',
+  media: 'ᴍᴇᴅɪᴀ',
+  fun: 'ғᴜɴ',
+  economy: 'ᴇᴄᴏɴᴏᴍʏ',
+  utility: 'ᴜᴛɪʟɪᴛʏ',
+  anime: 'ᴀɴɪᴍᴇ',
+  textmaker: 'ᴛᴇxᴛᴍᴀᴋᴇʀ'
+};
+
+// ==============================
+// HEADER
+// ==============================
+
+function getMenuHeader(extra, commands) {
+  const prefix = config.prefix || '.';
+
+  const ownerNames = Array.isArray(config.ownerName)
+    ? config.ownerName
+    : [config.ownerName];
+
+  const displayOwner = ownerNames[0] || 'Bot Owner';
+
+  const userName =
+    extra.pushName ||
+    extra.sender?.split('@')[0] ||
+    'User';
+
+  const time = new Date().toLocaleTimeString(
+    'en-GB',
+    {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    }
+  );
+
+  return `
+*╭══ ${BOT_NAME}*
+*┃🌸 ʀᴜɴ     :* ${runtime(process.uptime())}
+*┃🫀 ᴍᴏᴅᴇ    :* PUBLIC ❤️‍🩹
+*┃👀 ᴘʀᴇғɪx  :* ${prefix}
+*┃🔖 ʀᴀᴍ     :* ${getRAM()}
+*┃🌨️ ᴛɪᴍᴇ    :* ${time}
+*┃🫂 ᴜsᴇʀ    :* ${userName}
+*┃👑 ᴏᴡɴᴇʀ   :* ${displayOwner}
+*┃📊 ᴄᴏᴍᴍᴀɴᴅs:* ${commands.size}
+*╰════════════⊷*
+*⎯꯭𓆩𐏓꯭⤹🥹💗 WELCOME TO ${BOT_NAME} ⤹𓆪*
+`;
+}
+
+// ==============================
+// FULL MENU
+// ==============================
+
+function getFullMenu(extra, categories) {
+  const prefix = config.prefix || '.';
+
+  const orderedCats = Object.keys(categories).sort();
+
+  let menuText = `
+*╭══ ${BOT_NAME}*
+*┃📜 FULL COMMAND MENU*
+*┃👀 PREFIX :* ${prefix}
+*╰════════════⊷*
+`;
+
+  menuText += readMore;
+
+  for (const category of orderedCats) {
+
+    let list = categories[category];
+
+    if (category === 'economy') {
+      list = list.filter(
+        cmd => !cmd.ownerOnly || extra.isOwner
+      );
+    }
+
+    if (!list.length) continue;
+
+    const title =
+      categoryTitles[category] ||
+      category.toUpperCase();
+
+    menuText += `
+*╭-•🫀 Ξ ⤹• ${title} ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*
+`;
+
+    list.forEach(cmd => {
+      menuText += `*┋  ➠ ${prefix}${cmd.name}*\n`;
+    });
+
+    menuText +=
+      `*╰─────────────────♡︎*\n\n`;
+  }
+
+  menuText += `
+*━━━━━━━━━━━━━━━━━━*
+*💖 ${BOT_NAME}*
+
+
+`;
+
+  return menuText;
+}
+
+// ==============================
+// SEND MENU MESSAGE
+// ==============================
+
+async function sendMenu(sock, msg, extra, menuText, thumbnail, full = false) {
+
+  const prefix = config.prefix || '.';
+
+  await sock.relayMessage(
+    extra.from,
+    {
+      buttonsMessage: {
+        buttons: full
+          ? [
+              {
+                buttonId: `${prefix}menu`,
+                buttonText: {
+                  displayText: '🏠 Main Menu'
+                },
+                type: 1
+              }
+            ]
+          : [
+              {
+                buttonId: `${prefix}ping`,
+                buttonText: {
+                  displayText: '💖 Ping'
+                },
+                type: 1
+              },
+              {
+                buttonId: `${prefix}menu full`,
+                buttonText: {
+                  displayText: '📜 Full Menu'
+                },
+                type: 1
+              }
+            ],
+
+        contentText: menuText,
+
+        footerText: FOOTER,
+
+        contextInfo: {
+          mentionedJid: [extra.sender],
+          forwardingScore: 1,
+          isForwarded: true
+        },
+
+        headerType: 6,
+
+        locationMessage: {
+          degreesLatitude: 0,
+          degreesLongitude: 0,
+          name: `${BOT_NAME} • 🟢 Online`,
+          address: full
+            ? 'All Commands Available'
+            : `Type ${prefix}menu full for all commands`,
+          jpegThumbnail: thumbnail
+        },
+
+        viewOnce: true
+      }
+    },
+    {
+      additionalNodes: [
+        {
+          tag: 'biz',
+          attrs: {},
+          content: [
+            {
+              tag: 'interactive',
+              attrs: {
+                type: 'native_flow',
+                v: '1'
+              },
+              content: [
+                {
+                  tag: 'native_flow',
+                  attrs: {
+                    v: '9',
+                    name: 'mixed'
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  );
+}
+
+// ==============================
 // MENU COMMAND
 // ==============================
 
 module.exports = {
+
   name: 'menu',
   aliases: ['help', 'commands'],
+
   category: 'general',
-  description: 'Show all available commands',
+
+  description: 'Show bot menu',
+
   usage: '.menu',
 
   async execute(sock, msg, args, extra) {
+
     try {
 
-      // ==============================
       // REACTION
-      // ==============================
-
       await sock.sendMessage(extra.from, {
         react: {
           text: '📜',
@@ -164,10 +368,7 @@ module.exports = {
         }
       });
 
-      // ==============================
       // LOADING
-      // ==============================
-
       await sock.sendMessage(
         extra.from,
         {
@@ -178,243 +379,56 @@ module.exports = {
         }
       );
 
-      // ==============================
       // COMMAND DATA
-      // ==============================
-
       const commands = loadCommands();
-      const categories = getGroupedCommands();
-      const orderedCats = Object.keys(categories).sort();
+      const categories = getGroupedCommands(extra);
 
-      const prefix = config.prefix;
+      // THUMBNAIL
+      const thumbnail = await getThumbnail();
 
-      const ownerNames = Array.isArray(config.ownerName)
-        ? config.ownerName
-        : [config.ownerName];
-
-      const displayOwner =
-        ownerNames[0] || 'Bot Owner';
-
-      const userName =
-        extra.pushName ||
-        extra.sender?.split('@')[0] ||
-        'User';
-
-      const time = new Date().toLocaleTimeString(
-        'en-GB',
-        {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false
-        }
-      );
-
-      const isPublic = true;
+      // CHECK FULL MENU
+      const isFullMenu =
+        String(args[0] || '').toLowerCase() === 'full';
 
       // ==============================
-      // MENU HEADER
+      // FULL MENU
       // ==============================
 
-      let menuText = `
-*╭══ ${BOT_NAME}*
-*┃🌸 ʀᴜɴ     :* ${runtime(process.uptime())}
-*┃🫀 ᴍᴏᴅᴇ    :* ${isPublic ? 'PUBLIC ❤️‍🩹' : 'PRIVATE 🫣'}
-*┃👀 ᴘʀᴇғɪx  :* ${prefix}
-*┃🔖 ʀᴀᴍ     :* ${getRAM()}
-*┃🌨️ ᴛɪᴍᴇ    :* ${time}
-*┃🫂 ᴜsᴇʀ    :* ${userName}
-*┃👑 ᴏᴡɴᴇʀ   :* ${displayOwner}
-*┃📊 ᴄᴏᴍᴍᴀɴᴅs:* ${commands.size}
-*╰════════════⊷*
-`;
+      if (isFullMenu) {
 
-      // ==============================
-      // READ MORE
-      // ==============================
+        const fullMenuText = getFullMenu(
+          extra,
+          categories
+        );
 
-      menuText += readMore;
+        await sendMenu(
+          sock,
+          msg,
+          extra,
+          fullMenuText,
+          thumbnail,
+          true
+        );
 
-      // ==============================
-      // PACKAGE FILTER
-      // ==============================
-
-      const selectedPackage = args[0]
-        ? String(args[0]).toLowerCase()
-        : null;
-
-      if (
-        selectedPackage &&
-        !categories[selectedPackage]
-      ) {
-
-        menuText += `
-
-🍌 *Package not found: ${selectedPackage}*
-
-*Available Packages:*
-`;
-
-        orderedCats.forEach(category => {
-          menuText += `├◈ ${category}\n`;
-        });
-
-      } else if (selectedPackage) {
-
-        menuText += `
-*╭────❒ ${selectedPackage.toUpperCase()} ❒*
-`;
-
-        categories[selectedPackage].forEach(cmd => {
-          menuText += `*├◈ ${prefix}${cmd.name}*\n`;
-        });
-
-        menuText += `*┕─────────────❒*\n`;
-
-      } else {
-
-        // ==============================
-        // ALL COMMAND CATEGORIES
-        // ==============================
-
-        const categoryTitles = {
-          general: 'ɢᴇɴᴇʀᴀʟ',
-          ai: 'ᴀɪ',
-          group: 'ɢʀᴏᴜᴘ',
-          admin: 'ᴀᴅᴍɪɴ',
-          owner: 'ᴏᴡɴᴇʀ',
-          media: 'ᴍᴇᴅɪᴀ',
-          fun: 'ғᴜɴ',
-          economy: 'ᴇᴄᴏɴᴏᴍʏ',
-          utility: 'ᴜᴛɪʟɪᴛʏ',
-          anime: 'ᴀɴɪᴍᴇ',
-          textmaker: 'ᴛᴇxᴛᴍᴀᴋᴇʀ'
-        };
-
-        for (const category of orderedCats) {
-
-          let list = categories[category];
-
-          if (category === 'economy') {
-            list = list.filter(
-              cmd => !cmd.ownerOnly || extra.isOwner
-            );
-          }
-
-          if (!list.length) continue;
-
-          const title =
-            categoryTitles[category] ||
-            category.toUpperCase();
-
-          menuText += `
-*╭-•🫀 Ξ ⤹• ${title} ᴄᴏᴍᴍᴀɴᴅs𓂃ꜛ⸙*
-`;
-
-          list.forEach(cmd => {
-            menuText += `*┋  ➠ ${prefix}${cmd.name}*\n`;
-          });
-
-          menuText +=
-            `*╰─────────────────♡︎*\n\n`;
-        }
+        return;
       }
 
       // ==============================
-      // THUMBNAIL
+      // FIRST MENU HEADER
       // ==============================
 
-      const thumbnail = await getThumbnail();
+      const headerText = getMenuHeader(
+        extra,
+        commands
+      );
 
-      // ==============================
-      // LOCATION MENU MESSAGE
-      // ==============================
-
-      await sock.relayMessage(
-  extra.from,
-  {
-    buttonsMessage: {
-      buttons: [
-        {
-          buttonId: '.ping',
-          buttonText: {
-            displayText: '💖 Ping'
-          },
-          type: 1
-        }
-      ],
-      
-       
-        
-
-           
-              
-             
-  
-    
- 
-     
- 
-  
-  
-
-                
-           
-               
-                
-              
-           
-
-            contentText: menuText,
-
-            // Channel URL removed from footer
-            footerText: FOOTER,
-
-            contextInfo: {
-              mentionedJid: [extra.sender],
-              forwardingScore: 1,
-              isForwarded: true
-            },
-
-            headerType: 6,
-
-            locationMessage: {
-              degreesLatitude: 0,
-              degreesLongitude: 0,
-              name: `${BOT_NAME} • 🟢 Online`,
-              address: `Type ${prefix}menu <package> for more`,
-              jpegThumbnail: thumbnail
-            },
-
-            viewOnce: true
-          }
-        },
-        {
-          additionalNodes: [
-            {
-              tag: 'biz',
-              attrs: {},
-              content: [
-                {
-                  tag: 'interactive',
-                  attrs: {
-                    type: 'native_flow',
-                    v: '1'
-                  },
-                  content: [
-                    {
-                      tag: 'native_flow',
-                      attrs: {
-                        v: '9',
-                        name: 'mixed'
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
+      await sendMenu(
+        sock,
+        msg,
+        extra,
+        headerText,
+        thumbnail,
+        false
       );
 
     } catch (error) {
@@ -422,7 +436,7 @@ module.exports = {
       console.error('menu.js error:', error);
 
       await extra.reply(
-        `❌ Error: ${error.message}`
+        `❌ Menu Error: ${error.message}`
       );
     }
   }
