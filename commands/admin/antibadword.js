@@ -74,12 +74,12 @@ END:VCARD`;
         }
 
         database.updateGroupSettings(extra.from, { antibadword: true });
-        return replyWithCard('𝐀ɴᴛɪʙꫝᴅᴡᴏʀᴅ ʜꫝs ʙᴇᴇɴ ᴛᴜʀɴᴇᴅ 𝐎ɴ');
+        return replyWithCard('✅*𝐀ɴᴛɪʙꫝᴅᴡᴏʀᴅ ʜꫝs ʙᴇᴇɴ ᴛᴜʀɴᴇᴅ 𝐎ɴ*');
       }
 
       if (opt === 'off') {
         database.updateGroupSettings(extra.from, { antibadword: false });
-        return replyWithCard('𝐀ɴᴛɪʙꫝᴅᴡᴏʀᴅ ʜꫝs ʙᴇᴇɴ ᴛᴜʀɴᴇᴅ 𝐎ғғ');
+        return replyWithCard('🚫*𝐀ɴᴛɪʙꫝᴅᴡᴏʀᴅ ʜꫝs ʙᴇᴇɴ ᴛᴜʀɴᴇᴅ 𝐎ғғ*');
       }
 
       if (opt === 'set') {
@@ -103,7 +103,7 @@ END:VCARD`;
         });
 
         return replyWithCard(
-          `𝐀ɴᴛɪʙꫝᴅᴡᴏʀᴅ ꫝᴄᴛɪᴏɴ sᴇᴛ ᴛᴏ ${setAction}`
+          `✅𝐀ɴᴛɪʙꫝᴅᴡᴏʀᴅ ꫝᴄᴛɪᴏɴ sᴇᴛ ᴛᴏ ${setAction}`
         );
       }
 
@@ -113,7 +113,7 @@ END:VCARD`;
         const action = settings.antibadwordAction || 'delete';
 
         return replyWithCard(
-          `𝐀ɴᴛɪʙꫝᴅᴡᴏʀᴅ 𝐂ᴏɴғɪɢᴜʀꫝᴛɪᴏɴ:\n` +
+          `🌀𝐀ɴᴛɪʙꫝᴅᴡᴏʀᴅ 𝐂ᴏɴғɪɢᴜʀꫝᴛɪᴏɴ:\n` +
           `𝐒ᴛꫝᴛᴜs: ${status}\n` +
           `𝐀ᴄᴛɪᴏɴ: ${action}`
         );
