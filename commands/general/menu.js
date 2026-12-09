@@ -28,9 +28,6 @@ const BOT_NAME = '𝐗-𝐒ʜꫝʜɪɴ-𝐁ᴏᴛ🫶❤️‍🩹';
 const BOT_PIC_URL =
   'https://i.ibb.co.com/23hFyWLh/file-00000000fcf48211b0fc9e44ba3ea555-1.webp';
 
-
-
-
 const FOOTER =
   '*Made with love by X-𝐒ʜꫝʜɪɴ♡𝐑ꫝɴꫝ♡😩🫶*';
 
