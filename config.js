@@ -16,7 +16,7 @@ module.exports = {
     updateZipUrl: 'https://github.com/mruniquehacker/KnightBot-Mini/archive/refs/heads/main.zip', // URL to latest code zip for .update command
     
         // Sticker Configuration
-        packname: 'Knight Bot',
+        packname: '*⎯᳝֟፝֟𝐒ʜꫝʜɪɴ-𝐑ꫝɴꫝ♡*',
     
         // Bot Behavior
         selfMode: false, // Private mode - only owner can use commands
