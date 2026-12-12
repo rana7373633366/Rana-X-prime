@@ -19,6 +19,8 @@ const APIs = require('./utils/api');
 const { resolveJoinLeaveTarget, toMention } = require('./utils/funHelpers');
 const { rememberFromMessage, rememberContact } = require('./utils/nameCache');
 const groupStatusTracker = require('./utils/groupStatusTracker');
+const groupBan = require('./utils/groupBan');
+const islamicQuote = require('./commands/utility/islamicquote');
 
 // Group metadata cache to prevent rate limiting
 const groupMetadataCache = new Map();
@@ -829,6 +831,77 @@ const handleMessage = async (sock, msg) => {
       sender = linkJids(from, ids) || lid || pn;
     }
 
+    // Group Ban Enforcement
+    // Delete every message sent by a banned member
+    if (isGroup && !msg.key.fromMe) {
+      try {
+        const bannedMembers = groupBan.getGroupBans(from);
+
+        if (bannedMembers.length) {
+          const currentParticipant = findParticipant(
+            groupMetadata?.participants || [],
+            [sender, msg.key.participant].filter(Boolean)
+          );
+
+          const senderIsAdmin =
+            currentParticipant?.admin === 'admin' ||
+            currentParticipant?.admin === 'superadmin';
+
+          const senderIsOwner = isOwner(sender);
+
+          if (!senderIsAdmin && !senderIsOwner) {
+            const matchedBan = bannedMembers.find(entry => {
+              if (!entry.ids?.length) return false;
+
+              if (findParticipant && currentParticipant) {
+                return !!findParticipant(
+                  [currentParticipant],
+                  entry.ids
+                );
+              }
+
+              return entry.ids.includes(sender) ||
+                entry.ids.includes(msg.key.participant);
+            });
+
+            if (matchedBan) {
+              const botAdmin = await isBotAdmin(
+                sock,
+                from,
+                groupMetadata
+              );
+
+              if (!botAdmin) {
+                console.warn(
+                  '[GroupBan] Cannot delete message: bot is not admin.'
+                );
+                return;
+              }
+
+              try {
+                await sock.sendMessage(from, {
+                  delete: msg.key
+                });
+
+                console.log(
+                  `[GroupBan] Deleted message from ${sender}`
+                );
+              } catch (deleteError) {
+                console.error(
+                  '[GroupBan] Delete error:',
+                  deleteError.message
+                );
+              }
+
+              return;
+            }
+          }
+        }
+      } catch (banError) {
+        console.error('[GroupBan Error]:', banError);
+      }
+    }
+
     // PM Blocker — warn + auto-block non-owner/sudo DMs
     if (!isGroup && !msg.key.fromMe) {
       try {
@@ -1035,6 +1108,36 @@ const handleMessage = async (sock, msg) => {
 
     body = (buttonCommand || body || '').trim();
 
+
+// Islamic Quote Prefix Trigger
+const prefix = config.prefix || '.';
+
+if (
+  !msg.key.fromMe &&
+  typeof body === 'string' &&
+  body === prefix
+) {
+  const quoteCommand = commands.get('islamicquote');
+
+  if (quoteCommand?.execute) {
+    await quoteCommand.execute(sock, msg, [], {
+      from,
+      sender,
+      isGroup,
+      groupMetadata,
+      isOwner: isOwner(sender),
+      isAdmin: await isAdmin(sock, sender, from, groupMetadata),
+      isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
+      isMod: isMod(sender),
+      reply: (text) => sock.sendMessage(from, { text }, { quoted: msg }),
+      react: (emoji) => sock.sendMessage(from, {
+        react: { text: emoji, key: msg.key }
+      })
+    });
+  }
+
+  return;
+}
 
 
 
@@ -1422,39 +1525,111 @@ const handleMessage = async (sock, msg) => {
       }
     }
 
-    // Human Chat AI — respond when bot is mentioned or replied to
+    
+// Human Chat AI — Mention & Reply Handler
+
 if (!msg.key.fromMe && isGroup) {
-  const groupSettings = database.getGroupSettings(from);
+  try {
+    const groupSettings = database.getGroupSettings(from);
 
-  if (groupSettings.chatbot) {
-    const ctx = content?.extendedTextMessage?.contextInfo
-      || content?.imageMessage?.contextInfo
-      || content?.videoMessage?.contextInfo
-      || content?.documentMessage?.contextInfo;
+    if (groupSettings?.chatbot) {
 
-    const mentionedJids = ctx?.mentionedJid || [];
+      const messageContent = content || msg.message || {};
 
-    const isMentioned = mentionedJids.some(jid =>
-      isBotJid(jid, sock)
-    );
+      const ctx =
+        messageContent.extendedTextMessage?.contextInfo ||
+        messageContent.imageMessage?.contextInfo ||
+        messageContent.videoMessage?.contextInfo ||
+        messageContent.documentMessage?.contextInfo ||
+        messageContent.stickerMessage?.contextInfo ||
+        messageContent.audioMessage?.contextInfo ||
+        messageContent.buttonsResponseMessage?.contextInfo ||
+        messageContent.listResponseMessage?.contextInfo ||
+        {};
 
-    const isReplyToBot =
-      ctx?.participant && isBotJid(ctx.participant, sock);
+      const mentionedJids = ctx.mentionedJid || [];
 
-    if ((isMentioned || isReplyToBot) && !body.startsWith(config.prefix)) {
-      if (groupSettings.suppress) {
-        const staff =
-          isOwner(sender) ||
-          await isAdmin(sock, sender, from, groupMetadata);
+      // Check whether the bot was mentioned
+      const isMentioned = mentionedJids.some(jid =>
+        isBotJid(jid, sock)
+      );
 
-        if (!staff) return;
+      // Check whether the message is a reply to the bot
+      const isReplyToBot =
+        !!ctx.participant &&
+        isBotJid(ctx.participant, sock);
+
+      const chatText = String(body || '').trim();
+
+      // Respond only to bot mentions or replies
+      if (
+        (isMentioned || isReplyToBot) &&
+        chatText &&
+        !chatText.startsWith(config.prefix)
+      ) {
+
+        // Respect group suppress mode
+        if (groupSettings.suppress) {
+          const staff =
+            isOwner(sender) ||
+            await isAdmin(sock, sender, from, groupMetadata);
+
+          if (!staff) return;
+        }
+
+        await chatbotCmd.handleChat(
+          sock,
+          msg,
+          chatText,
+          sender
+        );
+
+        return;
       }
-
-      await chatbotCmd.handleChat(sock, msg, body, sender);
-      return;
     }
+  } catch (error) {
+    console.error('[HUMAN CHATBOT HANDLER ERROR]', error);
+
+    await sock.sendMessage(
+      from,
+      {
+        text: '🥺 Chatbot-এ সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করো।'
+      },
+      { quoted: msg }
+    );
   }
 }
+
+  
+
+ 
+
+
+ 
+
+
+
+    
+      
+    
+
+   
+
+
+    
+      
+     
+          
+          
+
+     
+      
+
+     
+      
+    
+  
+
  
 
   
@@ -1546,6 +1721,7 @@ if (!msg.key.fromMe && isGroup) {
       isAdmin: await isAdmin(sock, sender, from, groupMetadata),
       isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
       isMod: isMod(sender),
+              findParticipant,
       reply: (text) => sock.sendMessage(from, { text }, { quoted: msg }),
       react: (emoji) => sock.sendMessage(from, { react: { text: emoji, key: msg.key } })
     });
