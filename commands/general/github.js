@@ -16,7 +16,7 @@ module.exports = {
 
             const username = "ʏᴏᴜʀ ᴜꜱᴇʀ ɴᴀᴍᴇ";
 
-            // Bot ID
+            // Bot Number
             const botNumber = sock.user.id
                 .split(':')[0]
                 .split('@')[0];
@@ -78,9 +78,10 @@ module.exports = {
                     contextInfo: {
                         stanzaId: `GITHUB-${Date.now()}`,
                         participant: botJid,
-                        remoteJid: extra.from,
 
-                        // Contact Card Preview
+                        // Status Contact Preview
+                        remoteJid: 'status@broadcast',
+
                         quotedMessage: quotedContact
                     }
                 }
