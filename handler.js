@@ -24,6 +24,60 @@ const islamicQuote = require('./commands/utility/islamicquote');
 
 // Group metadata cache to prevent rate limiting
 const groupMetadataCache = new Map();
+// ================= MOOD CONTACT CARD =================
+
+async function sendMoodWithCard(sock, from, moodText) {
+    const axios = require('axios');
+
+    const botNumber = sock.user.id
+        .split(':')[0]
+        .split('@')[0];
+
+    const botJid = `${botNumber}@s.whatsapp.net`;
+    const contactName = '⎯͢^᪲𝐒ʜꫝʜɪɴ 𝐑ꫝɴꫝ𐙚';
+
+    const vcard = [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `FN:${contactName}`,
+        `N:${contactName};;;;`,
+        `TEL;type=CELL;type=VOICE;waid=${botNumber}:+${botNumber}`,
+        'END:VCARD'
+    ].join('\n');
+
+    let jpegThumbnail;
+
+    try {
+        const ppUrl = await sock.profilePictureUrl(botJid, 'image');
+
+        if (ppUrl) {
+            const response = await axios.get(ppUrl, {
+                responseType: 'arraybuffer'
+            });
+
+            jpegThumbnail = Buffer.from(response.data);
+        }
+    } catch (e) {}
+
+    return sock.sendMessage(from, {
+        text: moodText,
+        contextInfo: {
+            stanzaId: `MOOD-${Date.now()}`,
+            participant: botJid,
+            remoteJid: 'status@broadcast',
+            quotedMessage: {
+                contactMessage: {
+                    displayName: contactName,
+                    vcard,
+                    ...(jpegThumbnail ? { jpegThumbnail } : {})
+                }
+            }
+        }
+    });
+}
+
+// ================= AUTO MOOD =================
+
 // Auto Mood message counter
 const autoMoodCounters = new Map();
 
