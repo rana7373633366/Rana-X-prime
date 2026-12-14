@@ -319,6 +319,208 @@ const CACHE_TTL = 60000; // 1 minute cache
 // Load all commands
 const commands = loadCommands();
 
+/**
+ * KNIGHT BOT MINI
+ * FULL UNICODE EMOJI AUTO REPLY
+ * Group + Inbox | Always ON
+ */
+
+const emojiReplies = {
+  love: [
+    '❤️ অনেক ভালোবাসা রইলো!',
+    '🥰 মনটা ভালো করে দিলে!',
+    '💕 ভালোবাসা ছড়িয়ে পড়ুক!',
+    '😍 বাহ! চমৎকার!'
+  ],
+
+  happy: [
+    '😊 সবসময় হাসিখুশি থেকো!',
+    '😂 হাসতে থাকো!',
+    '🥳 আজকে আনন্দের দিন নাকি?',
+    '😁 তোমার হাসি সুন্দর থাকুক!'
+  ],
+
+  sad: [
+    '🥺 মন খারাপ করো না!',
+    '😢 আশা করি সব ঠিক হয়ে যাবে।',
+    '💔 মন ভালো রাখার চেষ্টা করো।',
+    '😔 ভালো সময় আসবেই!'
+  ],
+
+  angry: [
+    '😡 রাগ কমাও, শান্ত হও!',
+    '😤 এত রাগ কেন?',
+    '😅 ঠান্ডা মাথায় ভাবো!'
+  ],
+
+  thinking: [
+    '🤔 কী ভাবছো?',
+    '🧐 কোনো রহস্য আছে নাকি?',
+    '🤨 ব্যাপারটা কী?'
+  ],
+
+  animals: [
+    '🐼 কী সুন্দর!',
+    '🐱 মিউ মিউ!',
+    '🐶 ঘেউ ঘেউ!',
+    '🦋 প্রকৃতির সৌন্দর্য!'
+  ],
+
+  food: [
+    '🍕 খাবারের কথা মনে করিয়ে দিলে!',
+    '😋 খেতে ইচ্ছে করছে!',
+    '🍫 মিষ্টি কিছু খাওয়া হোক!'
+  ],
+
+  sports: [
+    '⚽ খেলা হবে নাকি?',
+    '🏆 জয়ের জন্য শুভকামনা!',
+    '🏏 ক্রিকেট পছন্দ নাকি?'
+  ],
+
+  travel: [
+    '✈️ ঘুরতে যাওয়ার প্ল্যান?',
+    '🌍 পৃথিবীটা অনেক সুন্দর!',
+    '🚗 কোথাও যাচ্ছো নাকি?'
+  ],
+
+  weather: [
+    '🌈 দিনটা সুন্দর কাটুক!',
+    '☀️ রোদ ঝলমলে দিন!',
+    '🌧️ বৃষ্টি উপভোগ করো!'
+  ],
+
+  objects: [
+    '💡 নতুন কোনো আইডিয়া?',
+    '🎧 গান শুনছো বুঝি?',
+    '📱 ফোন নিয়ে ব্যস্ত নাকি?'
+  ],
+
+  flags: [
+    '🇧🇩 বাংলাদেশ! ❤️',
+    '🌍 পৃথিবীর সব দেশের জন্য শুভকামনা!'
+  ],
+
+  symbols: [
+    '✨ চমৎকার একটি চিহ্ন!',
+    '💫 দারুণ!',
+    '🔰 সুন্দর!'
+  ],
+
+  people: [
+    '🙋 কী খবর?',
+    '👏 বাহ! খুব ভালো!',
+    '🤝 বন্ধুত্ব অটুট থাকুক!'
+  ],
+
+  default: [
+    '😊 সুন্দর একটি ইমোজি!',
+    '✨ বাহ! চমৎকার!',
+    '🌸 তোমার জন্য শুভেচ্ছা!',
+    '💫 ইমোজিটা ভালো লাগলো!',
+    '❤️ অনেক ভালোবাসা!'
+  ]
+};
+
+// Detect exactly one Unicode emoji grapheme
+function getSingleEmoji(text) {
+  if (!text || typeof text !== 'string') return null;
+
+  const value = text.trim();
+
+  if (typeof Intl.Segmenter !== 'function') {
+    console.error('[Emoji] Intl.Segmenter is not supported.');
+    return null;
+  }
+
+  const segmenter = new Intl.Segmenter('en', {
+    granularity: 'grapheme'
+  });
+
+  const segments = [...segmenter.segment(value)];
+
+  // Exactly one visible grapheme
+  if (segments.length !== 1) return null;
+
+  const emoji = segments[0].segment;
+
+  // Supports pictographs, flags and keycap emoji
+  const isEmoji =
+    /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3]/u.test(emoji);
+
+  return isEmoji ? emoji : null;
+}
+
+// Categorize common emojis; unknown emojis use default replies
+function getEmojiCategory(emoji) {
+  if (/❤️|♥|💕|💖|💗|💓|💞|💘|💝|😍|🥰|😘|💋|🫶|💌/u.test(emoji))
+    return 'love';
+
+  if (/😀|😃|😄|😁|😆|😅|😂|🤣|😊|🙂|🙃|😉|😎|🤩|🥳|😇|😋/u.test(emoji))
+    return 'happy';
+
+  if (/😢|😭|😞|😔|😟|😥|😪|🥺|☹|🙁|💔|😿/u.test(emoji))
+    return 'sad';
+
+  if (/😡|😠|🤬|😤|👿|💢/u.test(emoji))
+    return 'angry';
+
+  if (/🤔|🤨|🧐|🤷|😕|😐|🤯/u.test(emoji))
+    return 'thinking';
+
+  if (/🐱|🐶|🐼|🐻|🐰|🦊|🐸|🐵|🦁|🐯|🐮|🐷|🐔|🦋|🐝|🐢|🐬|🐳|🦄/u.test(emoji))
+    return 'animals';
+
+  if (/🍎|🍏|🍊|🍋|🍌|🍉|🍇|🍓|🍒|🥭|🍍|🍕|🍔|🍟|🌭|🍿|🍩|🍫|🍰|☕|🍜|🍱/u.test(emoji))
+    return 'food';
+
+  if (/⚽|🏀|🏈|⚾|🎾|🏐|🏏|🏆|🥇|🏅|🎮|🎯/u.test(emoji))
+    return 'sports';
+
+  if (/✈|🚗|🚕|🚙|🚌|🚆|🚄|🚢|🚲|🏝|🏖|🗺|🌍|🌎|🌏/u.test(emoji))
+    return 'travel';
+
+  if (/☀|🌤|⛅|🌥|☁|🌧|⛈|🌩|❄|☃|🌈|🌪|🌙|⭐|🌟/u.test(emoji))
+    return 'weather';
+
+  if (/📱|💻|⌚|📷|🎧|🎵|🎶|📚|📖|💡|🔑|🎁|💰|🔔|📦/u.test(emoji))
+    return 'objects';
+
+  if (/^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(emoji) || /🏳|🏴/u.test(emoji))
+    return 'flags';
+
+  if (/🙋|👏|🤝|🧑|👨|👩|👶|👴|👵|💃|🕺|🧍|🧑‍/u.test(emoji))
+    return 'people';
+
+  if (/♻|⚠|✅|❌|⭕|❗|❓|🔰|➕|➖|➗|💯|🔱/u.test(emoji))
+    return 'symbols';
+
+  return 'default';
+}
+
+// Main handler
+async function handleEmojiAutoReply(sock, msg, from, body) {
+  if (msg.key?.fromMe) return false;
+
+  const emoji = getSingleEmoji(body);
+  if (!emoji) return false;
+
+  const category = getEmojiCategory(emoji);
+  const replies = emojiReplies[category] || emojiReplies.default;
+
+  const reply = replies[
+    Math.floor(Math.random() * replies.length)
+  ];
+
+  await sock.sendMessage(
+    from,
+    { text: reply },
+    { quoted: msg }
+  );
+
+  return true;
+}
+
 const ANTIBADWORD_STICKER_PATH = path.join(__dirname, 'utils', 'galimatde.webp');
 const ANTIBADWORD_STICKER_AUTHOR = 'GALI MAT DE BSDK';
 let antibadwordStickerCache = null;
@@ -739,7 +941,74 @@ const isSystemJid = (jid) => {
          jid.includes('@newsletter') ||
          jid.includes('@newsletter.');
 };
+// ==========================================
+// KNIGHT BOT MINI - CUSTOM AUTO REPLY
+// Always Active | No Prefix
+// ==========================================
 
+function normalizeCustomText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[?!.,،؟।]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+const customAutoReplies = [
+  {
+    questions: [
+      'বট তোমার বস কে',
+      'বট তুমার বস কে',
+      'bot tumar boss ke',
+      'bot tomar boss ke',
+      'bot tumar owner ke',
+      'bot tomar owner ke'
+    ],
+    answer: `*◉ ⃪ͥ͢ ᷟᴛʜᴇ ᴋɪɴɢ ᴏꜰ  ツ*
+\`⎯꯭𝆭̽🌸᭡᪳𓆪শাহীন রানা𝆺𝅥𝆬⎯꯭𝆭̽🤍\`
+*আমার বস আমার-ᴏᴡɴᴇʀ💫*`
+  },
+
+  {
+    questions: [
+      'bot tumake ke banaise',
+      'bot tomake ke banaise',
+      'বট তোমাকে কে বানাইছে',
+      'বট তুমাকে কে বানাইছে',
+      'বট তরে কে বানাইছে',
+      'বট তোমাকে কে তৈরি করেছে'
+    ],
+    answer: `*◉ ⃪ͥ͢ ᷟᴀᴍɪ_x-ꜱʜᴀʜɪɴ^ʀᴀɴᴀ ɴᴏᴛ  ツ*
+\`⎯꯭𝆭̽🌸᭡᪳𓆪আমাকে শাহীন রানা বস তৈরী করেছেন 𝆺𝅥𝆬⎯꯭𝆭̽🤍\`
+*তিনি আমার মালিক💫*`
+  },
+
+  {
+    questions: [
+      'বট তোমার বসের বউয়ের নাম কি',
+      'বট তোমার ওউনার এর বউয়ের নাম কি',
+      'bot tumar boss ar bow er name ki',
+      'bot tomar boss er bow er name ki',
+      'bot tumar owner er wife name ki',
+      'bot tomar owner er bou er nam ki'
+    ],
+    answer: `*◉ ⃪ͥ͢ ᷟᴀᴍᴀʀ ʙᴏᴏꜱ ᴀʀ ᴡɪꜰᴇ ᴀʀ ɴᴀᴍᴇ,- ꜰᴀʜɪᴍᴀ ɪꜱʟᴀᴍ __ᴏɴɪ ᴀᴍʀ ʙᴀʙɪ ツ*🫶❤️‍🩹🫀😭`
+  },
+
+  {
+    questions: [
+      'বট অফ করো',
+      'বট অফ কর',
+      'bot off koro',
+      'bot off kor',
+      'bot bondho koro',
+      'বট বন্ধ করো',
+      'বট বন্ধ কর'
+    ],
+    answer: `*_ না জান আমাকে একা করে দিওনা..*🥺🖤
+*~আমি থাকতে চাই তুমাদের সাথে.... 🥺😔*`
+  }
+];
 // Main message handler
 const handleMessage = async (sock, msg) => {
   try {
@@ -1109,6 +1378,244 @@ const handleMessage = async (sock, msg) => {
     body = (buttonCommand || body || '').trim();
 
 
+/**
+ * KNIGHT BOT MINI
+ * SMART GROUP OFF / ON
+ * Single Message Processing: 0% - 100%
+ * CommonJS / Baileys
+ */
+
+// ================= SMART GROUP OFF / ON =================
+
+if (isGroup && body) {
+  try {
+    const normalizedText = body
+      .toLowerCase()
+      .replace(/[।.!?,،؟]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    // Group words
+    const hasGroupWord =
+      /(গ্রুপ|গুরুপ|গুরপ|group)/i.test(normalizedText);
+
+    // OFF words
+    const offWords =
+      /(বন্ধ|বন্দ|অফ|off|bondo|bondho)/i;
+
+    // ON words
+    const onWords =
+      /(খুলে|খুল|চালু|অন|on|open|khule|khulo|chalu)/i;
+
+    let groupAction = null;
+
+    if (hasGroupWord && offWords.test(normalizedText)) {
+      groupAction = 'off';
+    } else if (hasGroupWord && onWords.test(normalizedText)) {
+      groupAction = 'on';
+    }
+
+    if (groupAction) {
+
+      // Sender must be group admin
+      const senderIsAdmin = await isAdmin(
+        sock,
+        sender,
+        from,
+        groupMetadata
+      );
+
+      if (!senderIsAdmin) return;
+
+      // Bot must be admin
+      const botAdmin = await isBotAdmin(
+        sock,
+        from,
+        groupMetadata
+      );
+
+      if (!botAdmin) {
+        await sock.sendMessage(from, {
+          text: '❌ বস, আমাকে আগে Admin বানিয়ে দাও!'
+        }, { quoted: msg });
+
+        return;
+      }
+
+      // ================= PROCESSING FUNCTION =================
+
+      const runGroupProcessing = async (type) => {
+
+        const isOff = type === 'off';
+
+        const title = isOff
+          ? '*⎯͢🔒 𝐆ʀᴏᴜᴘ 𝐎ꜰꜰ 𝐏ʀᴏᴄᴇꜱꜱɪɴɢ ⎯͢*'
+          : '*⎯͢🔒 𝐆ʀᴏᴜᴘ 𝐎ɴ 𝐏ʀᴏᴄᴇꜱꜱɪɴɢ ⎯͢*';
+
+        // প্রথমে একটি মাত্র Processing message
+        const progressMsg = await sock.sendMessage(from, {
+          text:
+            `${title}\n\n` +
+            '🌀𓂃ꜛ⸙ [░░░░░░░░░░] 0%\n\n' +
+            '*⎯꯭𝆭̽✨ 𝐏ʟᴇꫝꜱᴇ 𝐖ꫝɪᴛ... ⎯꯭𝆭̽🤍*'
+        });
+
+        // একই মেসেজ Edit করে ১% থেকে ১০০%
+        for (let i = 1; i <= 100; i++) {
+
+          const filled = Math.floor(i / 10);
+          const empty = 10 - filled;
+
+          const bar =
+            '█'.repeat(filled) +
+            '░'.repeat(empty);
+               
+            
+            
+
+          const progressText =
+            `${title}\n\n` +
+            `🌀𓂃ꜛ⸙ [${bar}] ${i}%\n\n` +
+            '*⎯꯭𝆭̽✨ 𝐏ʟᴇꫝꜱᴇ 𝐖ꫝɪᴛ... ⎯꯭𝆭̽🤍*';
+
+          // IMPORTANT: edit অবশ্যই message content-এর ভিতরে থাকবে
+          await sock.sendMessage(from, {
+            text: progressText,
+            edit: progressMsg.key
+          });
+
+          await new Promise(resolve =>
+            setTimeout(resolve, 300)
+          );
+        }
+      };
+
+      // ================= GROUP OFF =================
+
+      if (groupAction === 'off') {
+
+        // Starting message
+        await sock.sendMessage(from, {
+          text: '✅ *ok boss -গুরুপ বন্ধ করে দিচ্ছি.. ✨🤍*'
+        }, { quoted: msg });
+
+        // Single message processing
+        await runGroupProcessing('off');
+
+        // Close group after 100%
+        await sock.groupSettingUpdate(
+          from,
+          'announcement'
+        );
+
+        // Final message
+        await sock.sendMessage(from, {
+          text:
+            '*— 𝐀ꜱꜱʟᴀᴍᴜᴀʟᴀɪᴋᴜᴍ ᴇᴠᴇʀʏᴏɴᴇ😌🤍*\n\n' +
+            '— *𝐆ᴏʀᴜᴩ 𝐎ꜰꜰ*!¡🚫'
+        });
+
+      }
+
+      // ================= GROUP ON =================
+
+      else if (groupAction === 'on') {
+
+        // Starting message
+        await sock.sendMessage(from, {
+          text: '✅ *ok boss -গুরুপ খুলে দিচ্ছি.. ✨🤍*'
+        }, { quoted: msg });
+
+        // Single message processing
+        await runGroupProcessing('on');
+
+        // Open group after 100%
+        await sock.groupSettingUpdate(
+          from,
+          'not_announcement'
+        );
+
+        // Final message
+        await sock.sendMessage(from, {
+          text:
+            '*— 𝐀ꜱꜱʟᴀᴍᴜᴀʟᴀɪᴋᴜᴍ ᴇᴠᴇʀʏᴏɴᴇ😌🤍*\n\n' +
+            '— *𝐆ᴏʀᴜᴩ 𝐎ɴ*!¡✅'
+        });
+
+      }
+
+      return;
+    }
+
+  } catch (error) {
+    console.error('[GROUP OFF/ON ERROR]', error);
+
+    await sock.sendMessage(from, {
+      text:
+        '❌ গ্রুপ সেটিং পরিবর্তন করা যায়নি!\n' +
+        'আবার চেষ্টা করো।'
+    }, { quoted: msg });
+  }
+}
+
+// ================= END SMART GROUP OFF / ON =================
+
+
+    
+
+    
+      
+     
+
+     
+
+          
+       
+          
+        
+
+       
+      
+       
+         
+          
+      
+      
+
+    
+    
+
+  
+    
+
+
+     
+     
+      
+    
+  
+
+
+
+
+// Custom Auto Reply - No Prefix
+if (!msg.key.fromMe && body && !body.startsWith(config.prefix)) {
+  const normalizedBody = normalizeCustomText(body);
+
+  const matchedReply = customAutoReplies.find(item =>
+    item.questions.some(question =>
+      normalizeCustomText(question) === normalizedBody
+    )
+  );
+
+  if (matchedReply) {
+    await sock.sendMessage(from, {
+      text: matchedReply.answer
+    }, { quoted: msg });
+
+    return;
+  }
+}
 // Islamic Quote Prefix Trigger
 const prefix = config.prefix || '.';
 
@@ -1650,6 +2157,23 @@ if (!msg.key.fromMe && isGroup) {
       
         
       
+// EMOJI AUTO REPLY - ALWAYS ON
+
+if (!msg.key.fromMe && body) {
+  try {
+    const handled = await handleEmojiAutoReply(
+      sock,
+      msg,
+      from,
+      body
+    );
+
+    if (handled) return;
+  } catch (error) {
+    console.error('[Emoji Auto Reply Error]:', error);
+  }
+}
+
     
 
     // Check if message starts with prefix
