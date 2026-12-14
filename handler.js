@@ -1378,32 +1378,37 @@ const handleMessage = async (sock, msg) => {
     body = (buttonCommand || body || '').trim();
 
 
-/**
+
+        /**
  * KNIGHT BOT MINI
  * SMART GROUP OFF / ON
- * Single Message Processing: 0% - 100%
+ * Hidden VCard Contact Preview + Status
+ * Single Message
  * CommonJS / Baileys
  */
+
+const axios = require('axios');
 
 // ================= SMART GROUP OFF / ON =================
 
 if (isGroup && body) {
   try {
+
     const normalizedText = body
       .toLowerCase()
       .replace(/[।.!?,،؟]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
 
-    // Group words
+    // Group Words
     const hasGroupWord =
       /(গ্রুপ|গুরুপ|গুরপ|group)/i.test(normalizedText);
 
-    // OFF words
+    // OFF Words
     const offWords =
       /(বন্ধ|বন্দ|অফ|off|bondo|bondho)/i;
 
-    // ON words
+    // ON Words
     const onWords =
       /(খুলে|খুল|চালু|অন|on|open|khule|khulo|chalu)/i;
 
@@ -1417,7 +1422,8 @@ if (isGroup && body) {
 
     if (groupAction) {
 
-      // Sender must be group admin
+      // ================= ADMIN CHECK =================
+
       const senderIsAdmin = await isAdmin(
         sock,
         sender,
@@ -1427,7 +1433,6 @@ if (isGroup && body) {
 
       if (!senderIsAdmin) return;
 
-      // Bot must be admin
       const botAdmin = await isBotAdmin(
         sock,
         from,
@@ -1442,78 +1447,99 @@ if (isGroup && body) {
         return;
       }
 
-      // ================= PROCESSING FUNCTION =================
+      // ================= HIDDEN VCARD FUNCTION =================
 
-      const runGroupProcessing = async (type) => {
+      const sendStatusContactPreview = async (text) => {
 
-        const isOff = type === 'off';
+        const botNumber = sock.user.id
+          .split(':')[0]
+          .split('@')[0];
 
-        const title = isOff
-          ? '*⎯͢🔒 𝐆ʀᴏᴜᴘ 𝐎ꜰꜰ 𝐏ʀᴏᴄᴇꜱꜱɪɴɢ ⎯͢*'
-          : '*⎯͢🔒 𝐆ʀᴏᴜᴘ 𝐎ɴ 𝐏ʀᴏᴄᴇꜱꜱɪɴɢ ⎯͢*';
+        const botJid = `${botNumber}@s.whatsapp.net`;
 
-        // প্রথমে একটি মাত্র Processing message
-        const progressMsg = await sock.sendMessage(from, {
-          text:
-            `${title}\n\n` +
-            '🌀𓂃ꜛ⸙ [░░░░░░░░░░] 0%\n\n' +
-            '*⎯꯭𝆭̽✨ 𝐏ʟᴇꫝꜱᴇ 𝐖ꫝɪᴛ... ⎯꯭𝆭̽🤍*'
+        const contactName =
+          '⎯͢^᪲𝐒ʜꫝʜɪɴ 𝐑ꫝɴꫝ𐙚';
+
+        // VCard
+        const vcard = [
+          'BEGIN:VCARD',
+          'VERSION:3.0',
+          `FN:${contactName}`,
+          `N:${contactName};;;;`,
+          `TEL;type=CELL;type=VOICE;waid=${botNumber}:+${botNumber}`,
+          'END:VCARD'
+        ].join('\n');
+
+        // Profile Thumbnail
+        let jpegThumbnail;
+
+        try {
+          const ppUrl = await sock.profilePictureUrl(
+            botJid,
+            'image'
+          );
+
+          if (ppUrl) {
+            const response = await axios.get(ppUrl, {
+              responseType: 'arraybuffer',
+              timeout: 10000
+            });
+
+            jpegThumbnail = Buffer.from(response.data);
+          }
+
+        } catch (e) {
+          console.log('[CONTACT THUMBNAIL]', e.message);
+        }
+
+        // Hidden Contact Preview
+        const quotedContact = {
+          contactMessage: {
+            displayName: contactName,
+            vcard: vcard,
+            ...(jpegThumbnail ? {
+              jpegThumbnail
+            } : {})
+          }
+        };
+
+        // Single Message + Hidden Status Contact Card
+        await sock.sendMessage(from, {
+          text: text,
+
+          contextInfo: {
+            stanzaId: `RANA-${Date.now()}`,
+            participant: botJid,
+
+            remoteJid: 'status@broadcast',
+
+            quotedMessage: quotedContact
+          }
         });
 
-        // একই মেসেজ Edit করে ১% থেকে ১০০%
-        for (let i = 1; i <= 100; i++) {
-
-          const filled = Math.floor(i / 10);
-          const empty = 10 - filled;
-
-          const bar =
-            '█'.repeat(filled) +
-            '░'.repeat(empty);
-               
-            
-            
-
-          const progressText =
-            `${title}\n\n` +
-            `🌀𓂃ꜛ⸙ [${bar}] ${i}%\n\n` +
-            '*⎯꯭𝆭̽✨ 𝐏ʟᴇꫝꜱᴇ 𝐖ꫝɪᴛ... ⎯꯭𝆭̽🤍*';
-
-          // IMPORTANT: edit অবশ্যই message content-এর ভিতরে থাকবে
-          await sock.sendMessage(from, {
-            text: progressText,
-            edit: progressMsg.key
-          });
-
-          await new Promise(resolve =>
-            setTimeout(resolve, 300)
-          );
-        }
       };
 
       // ================= GROUP OFF =================
 
       if (groupAction === 'off') {
 
-        // Starting message
         await sock.sendMessage(from, {
-          text: '✅ *ok boss -গুরুপ বন্ধ করে দিচ্ছি.. ✨🤍*'
+          text: '✅ *ᴏᴋ ʙoss -গুরুপ বন্ধ করে দিলাম .. ✨🤍*'
         }, { quoted: msg });
 
-        // Single message processing
-        await runGroupProcessing('off');
-
-        // Close group after 100%
+        // Close Group
         await sock.groupSettingUpdate(
           from,
           'announcement'
         );
 
-        // Final message
-        await sock.sendMessage(from, {
-          text:
-            '*— 𝐀ꜱꜱʟᴀᴍᴜᴀʟᴀɪᴋᴜᴍ ᴇᴠᴇʀʏᴏɴᴇ😌🤍*\n\n' +
-            '— *𝐆ᴏʀᴜᴩ 𝐎ꜰꜰ*!¡🚫'
-        });
+        // OFF Message + Hidden Contact Preview
+        await sendStatusContactPreview(
+          '*—𝐀ꜱꜱʟꫝᴍᴜꫝʟꫝɪᴋᴜᴍ ᴇᴠᴇʀʏᴏɴᴇ🤍*\n\n' +
+          '— *𝐆ᴏʀᴜᴩ 𝐎ꜰꜰ*!¡\n\n' +
+          '*— 𝐎ᴩᴇɴ 𝐓ɪᴍᴇ ꫝᴅᴍɪɴ ᴀꜱʟᴇ!¡❤️‍🩹*🕊️\n\n' +
+          '*— 𝐀ʟʟꫝʜ 𝐇ᴀꜰᴇᴢ 𝐀𝚕𝚕:)🎀🌼*'
+        );
 
       }
 
@@ -1521,26 +1547,23 @@ if (isGroup && body) {
 
       else if (groupAction === 'on') {
 
-        // Starting message
         await sock.sendMessage(from, {
-          text: '✅ *ok boss -গুরুপ খুলে দিচ্ছি.. ✨🤍*'
+          text: '✅ *ᴏᴋ ʙoss -গুরুপ খুলে দিলাম.. ✨🤍*'
         }, { quoted: msg });
 
-        // Single message processing
-        await runGroupProcessing('on');
-
-        // Open group after 100%
+        // Open Group
         await sock.groupSettingUpdate(
           from,
           'not_announcement'
         );
 
-        // Final message
-        await sock.sendMessage(from, {
-          text:
-            '*— 𝐀ꜱꜱʟᴀᴍᴜᴀʟᴀɪᴋᴜᴍ ᴇᴠᴇʀʏᴏɴᴇ😌🤍*\n\n' +
-            '— *𝐆ᴏʀᴜᴩ 𝐎ɴ*!¡✅'
-        });
+        // ON Message + Hidden Contact Preview
+        await sendStatusContactPreview(
+          '*—𝐀ꜱꜱʟꫝᴍᴜꫝʟꫝɪᴋᴜᴍ ᴇᴠᴇʀʏᴏɴᴇ🤍*\n\n' +
+          '— *𝐆ᴏʀᴜᴩ 𝐎ɴ*!¡✅\n\n' +
+          '*— 𝐖ᴇʟᴄᴏᴍᴇ 𝐁ᴀᴄᴋ 𝐄ᴠᴇʀʏᴏɴᴇ!¡🥰🌸*\n\n' +
+          '*— 𝐄ɴᴊᴏʏ 𝐘ᴏᴜʀ 𝐓ɪᴍᴇ!¡🎀🤍*'
+        );
 
       }
 
@@ -1548,6 +1571,7 @@ if (isGroup && body) {
     }
 
   } catch (error) {
+
     console.error('[GROUP OFF/ON ERROR]', error);
 
     await sock.sendMessage(from, {
@@ -1555,13 +1579,12 @@ if (isGroup && body) {
         '❌ গ্রুপ সেটিং পরিবর্তন করা যায়নি!\n' +
         'আবার চেষ্টা করো।'
     }, { quoted: msg });
+
   }
 }
 
 // ================= END SMART GROUP OFF / ON =================
-
-
-    
+              
 
     
       
