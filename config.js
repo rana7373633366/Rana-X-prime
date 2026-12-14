@@ -8,7 +8,7 @@ module.exports = {
     ownerName: ['*⎯᳝֟፝֟𝐒ʜꫝʜɪɴ-𝐑ꫝɴꫝ♡*'], // Owner names corresponding to ownerNumber array
     
     // Bot Configuration
-    botName: 'Knight Bot Mini',
+    botName: '*⎯᳝֟፝֟𝐒ʜꫝʜɪɴ-𝐑ꫝɴꫝ♡*',
     prefix: '.',
     sessionName: 'session',
     sessionID: process.env.SESSION_ID || '', //Paste your session here 
