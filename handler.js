@@ -1245,46 +1245,46 @@ const handleMessage = async (sock, msg) => {
         sticker: !!(content?.stickerMessage || msg.message?.stickerMessage),
       });
   // Auto Mood — send one random mood after every 5 member messages
-  if (!msg.key.fromMe) {
-    try {
-      const moodSettings = database.getGroupSettings(from);
-      const moodKey = from;
+if (!msg.key.fromMe) {
+  try {
+    const moodSettings = database.getGroupSettings(from);
+    const moodKey = from;
 
-      if (moodSettings.autoMood) {
-        const moodText =
-          content?.conversation ||
-          content?.extendedTextMessage?.text ||
-          content?.imageMessage?.caption ||
-          content?.videoMessage?.caption ||
-          '';
+    if (moodSettings.autoMood) {
+      const moodText =
+        content?.conversation ||
+        content?.extendedTextMessage?.text ||
+        content?.imageMessage?.caption ||
+        content?.videoMessage?.caption ||
+        '';
 
-        // Commands should not count as mood messages
-        if (!String(moodText).trim().startsWith(config.prefix)) {
-          const currentCount = (autoMoodCounters.get(moodKey) || 0) + 1;
+      // Commands should not count as mood messages
+      if (!String(moodText).trim().startsWith(config.prefix)) {
+        const currentCount = (autoMoodCounters.get(moodKey) || 0) + 1;
 
-          if (currentCount >= 5) {
-            autoMoodCounters.set(moodKey, 0);
+        if (currentCount >= 5) {
+          autoMoodCounters.set(moodKey, 0);
 
-            const randomMood =
-              AUTO_MOOD_MESSAGES[
-                Math.floor(Math.random() * AUTO_MOOD_MESSAGES.length)
-              ];
+          const randomMood =
+            AUTO_MOOD_MESSAGES[
+              Math.floor(Math.random() * AUTO_MOOD_MESSAGES.length)
+            ];
 
-            await sock.sendMessage(from, {
-              text: randomMood
-            }, { quoted: msg });
+          // Send mood with hidden contact preview
+          await sendMoodWithCard(sock, from, randomMood);
 
-          } else {
-            autoMoodCounters.set(moodKey, currentCount);
-          }
+        } else {
+          autoMoodCounters.set(moodKey, currentCount);
         }
-      } else {
-        autoMoodCounters.delete(moodKey);
       }
-    } catch (error) {
-      console.error('[AutoMood Error]:', error.message);
+    } else {
+      autoMoodCounters.delete(moodKey);
     }
+  } catch (error) {
+    console.error('[AutoMood Error]:', error.message);
   }
+}
+  
       // Auto level-up when enough XP (economy ranks)
       if (!msg.key.fromMe) {
         try {
