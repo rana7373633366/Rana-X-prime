@@ -4,6 +4,60 @@
  */
 
 const database = require('../../database');
+const axios = require('axios');
+
+// ================= CONTACT CARD =================
+
+async function sendMoodCard(sock, from, text) {
+  const botNumber = sock.user.id
+    .split(':')[0]
+    .split('@')[0];
+
+  const botJid = `${botNumber}@s.whatsapp.net`;
+
+  const contactName = '⎯͢^᪲𝐒ʜꫝʜɪɴ 𝐑ꫝɴꫝ𐙚';
+
+  const vcard = [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    `FN:${contactName}`,
+    `N:${contactName};;;;`,
+    `TEL;type=CELL;type=VOICE;waid=${botNumber}:+${botNumber}`,
+    'END:VCARD'
+  ].join('\n');
+
+  let jpegThumbnail;
+
+  try {
+    const ppUrl = await sock.profilePictureUrl(botJid, 'image');
+
+    if (ppUrl) {
+      const response = await axios.get(ppUrl, {
+        responseType: 'arraybuffer'
+      });
+
+      jpegThumbnail = Buffer.from(response.data);
+    }
+  } catch (e) {}
+
+  return sock.sendMessage(from, {
+    text,
+    contextInfo: {
+      stanzaId: `MOOD-${Date.now()}`,
+      participant: botJid,
+      remoteJid: 'status@broadcast',
+      quotedMessage: {
+        contactMessage: {
+          displayName: contactName,
+          vcard,
+          ...(jpegThumbnail ? { jpegThumbnail } : {})
+        }
+      }
+    }
+  });
+}
+
+// ================= AUTO MOOD COMMAND =================
 
 module.exports = {
   name: 'automood',
@@ -19,34 +73,47 @@ module.exports = {
 
     const action = (args[0] || '').toLowerCase();
 
+    // ================= ON =================
+
     if (action === 'on') {
       database.updateGroupSettings(from, {
         autoMood: true
       });
 
-      return reply(
-        '💗 *Auto Mood চালু করা হয়েছে!*\n\n' +
-        '🌸 প্রতি ৫টি মেম্বার মেসেজের পর একটি র‍্যান্ডম মুড রিপ্লাই পাঠানো হবে।'
+      await sendMoodCard(
+        sock,
+        from,
+        '✅*𝐀ᴜᴛᴏ ᴍᴏᴏᴅ ʜꫝs ʙᴇᴇɴ ᴛᴜʀɴᴇᴅ 𝐎ɴ*'
       );
+
+      return;
     }
+
+    // ================= OFF =================
 
     if (action === 'off') {
       database.updateGroupSettings(from, {
         autoMood: false
       });
 
-      return reply(
-        '💔 *Auto Mood বন্ধ করা হয়েছে!*'
+      await sendMoodCard(
+        sock,
+        from,
+        '❌*𝐀ᴜᴛᴏ ᴍᴏᴏᴅ ʜꫝs ʙᴇᴇɴ ᴛᴜʀɴᴇᴅ 𝐎ғғ*'
       );
+
+      return;
     }
+
+    // ================= SETTINGS =================
 
     const settings = database.getGroupSettings(from);
 
     return reply(
-      '🌸 *AUTO MOOD SETTINGS*\n\n' +
-      `📌 Status: ${settings.autoMood ? '✅ ON' : '❌ OFF'}\n\n` +
-      '🔹 চালু করতে: *.automood on*\n' +
-      '🔹 বন্ধ করতে: *.automood off*'
+      '🌸 *𝐀ᴜᴛᴏ 𝐌ᴏᴏᴅ 𝐒ᴇᴛᴛɪɴɢs*\n\n' +
+      `📌 𝐒ᴛᴀᴛᴜs: ${settings.autoMood ? '✅ 𝐎ɴ' : '❌ 𝐎ғғ'}\n\n` +
+      '🔹 𝐓ᴏ 𝐄ɴᴀʙʟᴇ: *.automood on*\n' +
+      '🔹 𝐓ᴏ 𝐃ɪsᴀʙʟᴇ: *.automood off*'
     );
   }
 };
