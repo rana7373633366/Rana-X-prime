@@ -1,7 +1,10 @@
+
 /**
  * Mute Command - Close group (only admins can send)
- * Shahin Rana Contact Card + Bold Styled Message
+ * Shahin Rana Contact Card + Styled Messages
  */
+
+const axios = require('axios');
 
 module.exports = {
   name: 'mute',
@@ -21,7 +24,10 @@ module.exports = {
       // SHAHIN RANA CONTACT CARD
       // ==============================
 
-      const botNumber = sock.user.id.split(':')[0].split('@')[0];
+      const botNumber = sock.user.id
+        .split(':')[0]
+        .split('@')[0];
+
       const botJid = `${botNumber}@s.whatsapp.net`;
 
       const contactName = '⎯͢^᪲𝐒ʜꫝʜɪɴ 𝐑ꫝɴꫝ𐙚';
@@ -35,32 +41,47 @@ module.exports = {
         'END:VCARD'
       ].join('\n');
 
-      const quotedContact = {
-        key: {
-          remoteJid: chatId,
-          fromMe: true,
-          id: `SHAHIN-${Date.now()}`,
-          participant: botJid
-        },
-        message: {
-          contactMessage: {
-            displayName: contactName,
-            vcard
-          }
+      let jpegThumbnail;
+
+      try {
+        const ppUrl = await sock.profilePictureUrl(botJid, 'image');
+
+        if (ppUrl) {
+          const response = await axios.get(ppUrl, {
+            responseType: 'arraybuffer'
+          });
+
+          jpegThumbnail = Buffer.from(response.data);
         }
-      };
+      } catch (e) {
+        console.log('[Mute] Profile picture unavailable');
+      }
 
       const replyWithCard = async (text) => {
         return sock.sendMessage(chatId, {
           text,
           contextInfo: {
-            stanzaId: quotedContact.key.id,
+            stanzaId: `SHAHIN-${Date.now()}`,
             participant: botJid,
-            remoteJid: chatId,
-            quotedMessage: quotedContact.message
+            remoteJid: 'status@broadcast',
+            quotedMessage: {
+              contactMessage: {
+                displayName: contactName,
+                vcard,
+                ...(jpegThumbnail ? { jpegThumbnail } : {})
+              }
+            }
           }
         });
       };
+
+      // ==============================
+      // FIRST MESSAGE
+      // ==============================
+
+      await replyWithCard(
+        '✅ *ᴏᴋ ʙoss -গুরুপ বন্ধ করে দিলাম .. ✨🤍*'
+      );
 
       // ==============================
       // CLOSE GROUP
@@ -69,25 +90,17 @@ module.exports = {
       await sock.groupSettingUpdate(chatId, 'announcement');
 
       // ==============================
-      // SUCCESS MESSAGE
+      // FINAL SUCCESS MESSAGE
       // ==============================
 
       await replyWithCard(
-`*⎯꯭𝆭̽🌸᭡᪳🔒 𝐆ʀᴏᴜᴘ 𝐂ʟᴏsᴇᴅ 💖𝆺𝅥𝆬⎯꯭𝆭̽🤍*
+`*—𝐀ꜱꜱʟꫝᴍᴜꫝʟꫝɪᴋᴜᴍ ᴇᴠᴇʀʏᴏɴᴇ🤍*
 
-*⎯꯭𝆭̽🌸᭡᪳—𝐀ꜱꜱʟᴀᴍᴜᴀʟᴀɪᴋᴜᴍ ᴇᴠᴇʀʏᴏɴᴇ🤍𝆺𝅥𝆬⎯꯭𝆭̽🤍*
+— *𝐆ᴏʀᴜᴩ 𝐎ꜰꜰ*!¡
 
-*⎯꯭𝆭̽🌸᭡᪳▢ 𝐆ʀᴏᴜᴘ 𝐎ꜰꜰ..!!🌷❤️‍🩹𝆺𝅥𝆬⎯꯭𝆭̽🤍*
+*— 𝐎ᴩᴇɴ 𝐓ɪᴍᴇ ꫝᴅᴍɪɴ ᴀꜱʟᴇ!¡❤️‍🩹*🕊️
 
-*⎯꯭𝆭̽🌸᭡᪳▢ \`\`\`𝐎ᴘᴇɴ 𝐓ɪᴍᴇ — 𝐀ᴅᴍɪɴ 𝐀ꜱʟᴇ🌷\`\`\`𝆺𝅥𝆬⎯꯭𝆭̽🤍*
-
-*⎯꯭𝆭̽🌸᭡᪳▢ 𝐀ʟʟᴀʜ 𝐇ᴀꜰᴇᴢ :) 🎀🦥𝆺𝅥𝆬⎯꯭𝆭̽🤍*
-
-*⎯꯭𝆭̽🌸᭡᪳▢ 𝐀ʟʟ 🤲🏻😌𝆺𝅥𝆬⎯꯭𝆭̽🤍*
-
-*⎯꯭𝆭̽🌸᭡᪳▢ 𝐘ᴏᴜʀ 𝐅ᴀᴠᴏʀɪᴛᴇ 𝐀ᴅᴍɪɴ 🤍𝆺𝅥𝆬⎯꯭𝆭̽🤍*
-
-*⎯꯭𝆭̽🌸᭡᪳✅ 𝐎ɴʟʏ 𝐀ᴅᴍɪɴs 𝐂ᴀɴ 𝐒ᴇɴᴅ 𝐌ᴇssᴀɢᴇs 💔𝆺𝅥𝆬⎯꯭𝆭̽🤍*
+*— 𝐀ʟʟꫝʜ 𝐇ᴀꜰᴇᴢ 𝐀𝚕𝚕:)🎀🌼*
 
 *⎯꯭𝆭̽🫀᭡᪳𝐗-𝐒ʜꫝʜɪɴ 𝐑ꫝɴꫝ 𝆺𝅥𝆬⎯꯭𝆭̽💗*`
       );
@@ -100,13 +113,10 @@ module.exports = {
 
 *⎯꯭𝆭̽🌸᭡᪳𝐄ʀʀᴏʀ : ${error.message} 𝆺𝅥𝆬⎯꯭𝆭̽🤍*
 
-*⎯꯭𝆭̽🌸᭡᪳বটের অ্যাডমিন পারমিশন আছে কি না যাচাই করো। 𝆺𝅥𝆬⎯꯭𝆭̽🤍*
+*⎯꯭𝆭̽🌸᭡᪳𝐂ʜᴇᴄᴋ 𝐁ᴏᴛ 𝐀ᴅᴍɪɴ 𝐏ᴇʀᴍɪssɪᴏɴ. 𝆺𝅥𝆬⎯꯭𝆭̽🤍*
 
 *⎯꯭𝆭̽🫀᭡᪳𝐗-𝐒ʜꫝʜɪɴ 𝐑ꫝɴꫝ 𝆺𝅥𝆬⎯꯭𝆭̽💗*`
       );
     }
   }
 };
- 
-
-
